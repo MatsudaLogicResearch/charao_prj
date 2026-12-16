@@ -11,7 +11,7 @@ Process: セルごとに `python3 -m klayout_pex ... --cell <name>` を実行
 Output : <out_dir>/<cell>_pex.spice（＋ kpex 既定の <lib>__<cell>/ 一式）とサマリ
 
 使用例（lrPymRPC 経由。--SOURCE に tools を足し、--SOURCE_INCLUDE に .py を足すこと）:
-  python3 -m lrPymRPC --SERVER_IP 192.168.168.103 \\
+  python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" \\
     --REPO_URL klayout-pex=klayout-pex \\
     --SOURCE sample_src tools --SOURCE_INCLUDE .gds .py \\
     --SOURCE_MATCH sky130_fd_sc_hd tools \\

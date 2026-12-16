@@ -237,7 +237,7 @@ python -m charao.script.util_make_template4json --stage 1.probe \
     --jsonc_out tmp_1.probe_target/sky130/fd/sc_hd \
     --cell sky130_fd_sc_hd__inv_1 --slew_in 0.001 --load_out 0.001
 
-python -u -m lrPymRPC --SERVER_IP 192.168.168.103 \
+python -u -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REPO_URL jsoncomment=jsoncomment,pydantic=pydantic,numpy=numpy,jinja2=jinja2 \
   --SOURCE sample_src sample_target tmp_1.probe_target charao \
   --SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v \

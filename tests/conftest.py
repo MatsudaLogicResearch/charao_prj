@@ -2,6 +2,7 @@
 E2E test fixtures for charao_prj.
 Runs charao via lrPymRPC on a remote Linux server and parses the resulting .lib file.
 """
+import os
 import re
 import subprocess
 import sys
@@ -11,7 +12,8 @@ import pytest
 
 # --- constants ---
 REPO_ROOT = Path(__file__).parent.parent
-SERVER_IP = "192.168.168.103"
+# ISS-00348: 内部 IP をリポジトリに書かないため、接続先は環境変数 GRPC_IP から読む
+SERVER_IP = os.environ.get("GRPC_IP", "")
 CHARAO_REPO_BASE = "git+https://github.com/MatsudaLogicResearch/charao_prj.git"
 DEFAULT_TAG = "0.9.3"
 TEST_RESULT_DIR = "rslt"
@@ -79,6 +81,8 @@ def run_lrpymrpc(
         f"--vdd 5.0 --target sample/target "
         f"--cells_only {cells_only} --measures_only {measures_only}"
     )
+    if not SERVER_IP:
+        pytest.fail("環境変数 GRPC_IP が未設定。lrPymRPC サーバの IP を指定すること（例: export GRPC_IP=192.0.2.10）")
     cmd = [
         sys.executable, "-m", "lrPymRPC",
         "--SERVER_IP", SERVER_IP,

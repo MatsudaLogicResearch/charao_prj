@@ -54,10 +54,10 @@ LVS を内部で走らせてネット名とデバイスを確定させてから�
 
 ## 3. 実行コマンド（実施したもの）
 
-lrPymRPC 経由でリモート（192.168.168.103）実行する。
+lrPymRPC 経由でリモート（環境変数 `GRPC_IP` のサーバ）実行する。
 
 ```bash
-python -m lrPymRPC --SERVER_IP 192.168.168.103 \
+python -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REPO_URL klayout-pex=klayout-pex \
   --SOURCE sample_src --SOURCE_INCLUDE .gds --SOURCE_MATCH sky130_fd_sc_hd \
   --RUN_NAME run_kpex_inv16 --RESULT kpex_out \
@@ -109,7 +109,7 @@ kpex の `--cell` は 1 つしか取れないため、上のコマンドをセ�
 pip install と GDS 転送のオーバーヘッドなので、**サーバ側でループを回す**ほうがよい。
 
 ```bash
-python3 -m lrPymRPC --SERVER_IP 192.168.168.103 \
+python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REPO_URL klayout-pex=klayout-pex \
   --SOURCE sample_src tools --SOURCE_INCLUDE .gds .py \
   --SOURCE_MATCH sky130_fd_sc_hd tools \

@@ -16,6 +16,8 @@
 #   EXEC_SCRIPT=local_repo|git+pip|git+clone
 #                               # どの charao を使うか（既定 git+pip）
 #   CHARAO_TAG=main             # git+pip / git+clone のリビジョン
+#   GRPC_IP=<server_ip>         # EXEC_MACHINE=server のとき**必須**。lrPymRPC サーバの IP
+#                               # （内部 IP をリポジトリに書かないため環境変数で渡す。ISS-00348）
 #   SERVER_PORT=8766            # lrPymRPC_server の待受ポート（既定 8766）。
 #                               # 0.5.0 検証用の 8777 など、別インスタンスへ向けるときに使う
 #                               # （client と server の版が揃っていないと通信できない）
@@ -395,10 +397,17 @@ _py_run() {
     return
   fi
   # server 実行（lrPymRPC 経由）。 sim も util もここを通る
+  #--- ISS-00348: 接続先 IP はリポジトリに書かない（公開リポジトリへ内部 IP を入れないため）。
+  #    lrPya_prj と同じ環境変数 GRPC_IP から読む。
+  if [ -z "${GRPC_IP:-}" ]; then
+    echo "[ERR] 環境変数 GRPC_IP が未設定。lrPymRPC サーバの IP を指定すること。" >&2
+    echo "      例: export GRPC_IP=192.0.2.10" >&2
+    exit 1
+  fi
   local log="${PY_LOG:-lrpymrpc_run.log}"
   set -x
   python -u -m lrPymRPC \
-    --SERVER_IP 192.168.168.103 \
+    --SERVER_IP "${GRPC_IP}" \
     --SERVER_PORT "${SERVER_PORT:-8766}" \
     $REQ_PIP_ARG \
     --SOURCE $PY_SRC \
@@ -806,7 +815,7 @@ Env vars (all optional):
   --- 実行の 2 軸（ISS-00196。旧 MODE / EXEC は廃止）---
   EXEC_MACHINE=local|server            **どのマシンで python を回すか**（既定 local）
                                        local  = 手元（nice -n 19）
-                                       server = lrPymRPC 経由（192.168.168.103）
+                                       server = lrPymRPC 経由（接続先は環境変数 GRPC_IP）
   EXEC_SCRIPT=local_repo|git+pip|git+clone
                                        **どの charao を使うか**（既定 git+pip）
                                        local_repo = 手元の作業ツリー（未 push の修正を試す）

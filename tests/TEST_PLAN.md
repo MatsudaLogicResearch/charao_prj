@@ -127,7 +127,7 @@
 **E2E実行コマンド共通フォーマット（PowerShell）：**
 ```powershell
 python -m lrPymRPC `
-    --SERVER_IP 192.168.168.103 `
+    --SERVER_IP $env:GRPC_IP `
     --REPO_URL charao=git+https://github.com/MatsudaLogicResearch/charao_prj.git@<TAG> `
     --SOURCE sample `
     --RESULT rslt `
