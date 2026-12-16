@@ -104,6 +104,8 @@ input pin 取り込み方式で作る。
 
 ## 6. ifnone（`;;` サフィックス）
 
+> ⚠ `2.0.0` で `;;` の手書きは不要になる予定（`ifnone` を自動出力）。`SPEC_when_default.md` を参照。
+
 `specify` 文字列が **`;;`（セミコロン 2 個）で終わる**と ifnone フラグが立ち、
 `if (<when>) <specify>` に加えて `ifnone <specify>` も出力される。
 
@@ -184,6 +186,8 @@ charao の seq セルは `mylogic_*.py` の **vcode** で primitive をインス
 ---
 
 ## 7. `.lib` timing block との対応
+
+> ⚠ `2.0.0` で `timing_default` も廃止予定（default block と `ifnone` を対で自動出力）。`SPEC_when_default.md` を参照。
 
 `specify` は `.v` 専用。 `.lib` の `when` / default block は別フィールドで制御する。
 同じ `MyExpectCell` から生成されるが、 出力経路は独立している。
