@@ -372,7 +372,13 @@ _pip_install_local() {
 # 呼び出し前に以下をセットする（server 実行時のみ使う）:
 #   PY_SRC / PY_RSLT / PY_INC / PY_MATCH / PY_LOG / PY_RUN_NAME_OPT
 # _py_run <module> <args...>
+#   ISS-00351: `| tee` の終了コードは tee のものになり、失敗しても rc=0 で抜けていた。
+#   パイプ直後に本体（python / lrPymRPC）の終了コードを PY_RC に保存し、判定はサマリで行う。
+#   グローバルな pipefail は入れない（set -e と組むとサマリ・gzip の前に止まるため）。
+#   ※ lrPymRPC client はサーバ側の失敗でも 0 を返す（lrPymRPC_prj ISS-00353）ので、
+#     PY_RC だけでは足りず、サマリで Traceback / .lib の有無も見る。
 _py_run() {
+  PY_RC=0
   _prepare_script
   if [ "$EXEC_MACHINE_" = "local" ]; then
     set -x
@@ -380,8 +386,10 @@ _py_run() {
     # PY_ISOLATE=-I のとき、 カレントの ./charao/ ではなく pip 版が使われる
     if [ -n "${PY_LOG:-}" ]; then
       nice -n 19 python -u ${PY_ISOLATE} -m "$@" 2>&1 | tee "$PY_LOG"
+      PY_RC=${PIPESTATUS[0]}
     else
       nice -n 19 python -u ${PY_ISOLATE} -m "$@"
+      PY_RC=0
     fi
     { set +x; } 2>/dev/null
     return
@@ -399,6 +407,7 @@ _py_run() {
     ${PY_RUN_NAME_OPT} \
     --RESULT $PY_RSLT \
     --CMD "python3 -m $*" 2>&1 | tee "$log"
+  PY_RC=${PIPESTATUS[0]}
   { set +x; } 2>/dev/null
 }
 
@@ -443,12 +452,13 @@ _charao_run() {
   fi
 }
 
-# _run_summary <表示名> <ログ> <.lib パス>
+# _run_summary <表示名> <ログ> <.lib パス> [rc]
+#   ISS-00351: failures / Traceback が 1 以上、.lib 無し、rc≠0 のいずれかで 1 を返す。
 #   ISS-00196(c): ngspice の失敗だけでなく **生成物の実在**まで見る。
 #   2026-08-05 の真打ちで seq_lat が lrPymRPC の通信断（gRPC Connection reset by peer）で
 #   1h06m 走った末に成果物ゼロだったが、 集計は「0 failures」と表示された。
 _run_summary() {
-  local name="$1" log="$2" lib="$3"
+  local name="$1" log="$2" lib="$3" rc="${4:-0}"
   local n t cells
   n=$(grep -c "Failed to launch spice" "$log" 2>/dev/null || true)
   t=$(grep -c "Traceback (most recent call last)" "$log" 2>/dev/null || true)
@@ -459,11 +469,15 @@ _run_summary() {
   else
     cells="-"
   fi
-  printf "  %-20s : %s failures / %s traceback / .lib %s cells\n" "$name" "$n" "$t" "$cells"
+  printf "  %-20s : %s failures / %s traceback / .lib %s cells / rc=%s\n" "$name" "$n" "$t" "$cells" "$rc"
   if [ ! -f "$lib" ]; then
     echo "  [WARN] .lib が生成されていない: $lib" >&2
     echo "         （通信断・charao の異常終了の可能性。 log の Traceback を確認すること）" >&2
   fi
+  if [ "$n" -gt 0 ] || [ "$t" -gt 0 ] || [ ! -f "$lib" ] || [ "$rc" -ne 0 ]; then
+    return 1
+  fi
+  return 0
 }
 
 cmd_run_all() {
@@ -482,10 +496,15 @@ cmd_run_all() {
   rm -rf "$RSLT_PATH" "$WORK_PATH"
   local LOG="lrpymrpc_debug_batch${RUN_NAME:+_$RUN_NAME}.log"
   _charao_run "$LOG" "$CELLS_OPT"
+  local rc_run=$PY_RC ng=0
   echo ""
   echo "===== summary: run result ====="
-  _run_summary "batch${RUN_NAME:+_$RUN_NAME}" "$LOG" "${RSLT_PATH}/${LIB_FILE}"
+  _run_summary "batch${RUN_NAME:+_$RUN_NAME}" "$LOG" "${RSLT_PATH}/${LIB_FILE}" "$rc_run" || ng=1
   if [ -f "$LOG" ]; then gzip -f "$LOG"; fi
+  if [ "$ng" -ne 0 ]; then
+    echo "[NG] run_all: 失敗あり（上のサマリを参照）" >&2
+    exit 1
+  fi
 }
 
 cmd_run_each() {
@@ -494,6 +513,8 @@ cmd_run_each() {
     echo "run_each requires CELLS to be set (per-cell loop)" >&2
     exit 2
   fi
+  local -A RC_OF=()
+  local ng=0
   echo "===== run_each: EXEC=${EXEC_MACHINE_}/${EXEC_SCRIPT_} CELLS='${CELLS}' INDEX1='${INDEX1:-<all>}' INDEX2='${INDEX2:-<all>}' RUN_NAME='${RUN_NAME:-}' (per-cell) ====="
   for short in $CELLS; do
     local full="${CELL_PREFIX}${short}"
@@ -507,6 +528,7 @@ cmd_run_each() {
     rm -rf "$RSLT_PATH" "$WORK_PATH" "$RSLT_DEST" "$WORK_DEST"
     local LOG="lrpymrpc_debug${RUN_NAME:+_$RUN_NAME}_${short}.log"
     _charao_run "$LOG" "--cells_only ${full}"
+    RC_OF[$short]=$PY_RC
     [ -d "$WORK_PATH" ] && mv "$WORK_PATH" "$WORK_DEST"
     [ -d "$RSLT_PATH" ] && mv "$RSLT_PATH" "$RSLT_DEST"
   done
@@ -514,9 +536,13 @@ cmd_run_each() {
   echo "===== summary: run result ====="
   for short in $CELLS; do
     local LOG="lrpymrpc_debug${RUN_NAME:+_$RUN_NAME}_${short}.log"
-    _run_summary "$short" "$LOG" "${RUN_NAME:+$RUN_NAME/}rslt_${short}/${LIB_FILE}"
+    _run_summary "$short" "$LOG" "${RUN_NAME:+$RUN_NAME/}rslt_${short}/${LIB_FILE}" "${RC_OF[$short]:-0}" || ng=1
     if [ -f "$LOG" ]; then gzip -f "$LOG"; fi
   done
+  if [ "$ng" -ne 0 ]; then
+    echo "[NG] run_each: 失敗したセルあり（上のサマリを参照）" >&2
+    exit 1
+  fi
 }
 
 # _util_run <タグ> <SOURCE 群> -- <RESULT 群> -- <module> <args...>
@@ -565,6 +591,7 @@ _util_run() {
   # 先に gzip した側で消えて他が "No such file" で落ちる）
   PY_LOG="lrpymrpc_${tag}${RUN_NAME:+_$RUN_NAME}.log"
   _py_run "${args[@]}"
+  local rc_util=$PY_RC tb=0
   if [ "$EXEC_MACHINE_" = "server" ]; then
     #--- --RUN_NAME 指定で <RUN_NAME>/<出力> に落ちたものを、 本来の場所へ戻す
     if [ -n "${PY_RUN_NAME_OPT}" ]; then
@@ -594,9 +621,15 @@ _util_run() {
       done
     fi
     echo ""
-    printf "  %-24s : %s traceback\n" "$tag" \
-           "$(grep -c 'Traceback (most recent call last)' "$PY_LOG" 2>/dev/null || echo 0)"
+    tb=$(grep -c 'Traceback (most recent call last)' "$PY_LOG" 2>/dev/null || true)
+    [ -z "$tb" ] && tb=0
+    printf "  %-24s : %s traceback / rc=%s\n" "$tag" "$tb" "$rc_util"
     gzip -f "$PY_LOG"
+  fi
+  #--- ISS-00351: 失敗なら 1 を返す（set -e により後続の処理はここで止まる）
+  if [ "$tb" -gt 0 ] || [ "$rc_util" -ne 0 ]; then
+    echo "[NG] ${tag}: traceback=${tb} rc=${rc_util}" >&2
+    return 1
   fi
 }
 
