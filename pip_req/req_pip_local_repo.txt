@@ -1,0 +1,12 @@
+# EXEC_SCRIPT=local_repo 用の requirements テンプレート（ISS-00349）。
+#
+# charao 自体は --SOURCE でソースごと転送するので、ここには **依存だけ**を書く。
+# debug_run.sh の _make_req_pip() が pip_req/req_pip.txt へ書き出し、
+# lrPymRPC の --REQ_PIP で渡す（lrPymRPC 0.5.0 で --REPO_URL は廃止された）。
+#
+# 置換される変数：なし（このモードは完全に静的）
+
+jsoncomment
+pydantic
+numpy
+jinja2

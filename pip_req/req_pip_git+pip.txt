@@ -1,0 +1,10 @@
+# EXEC_SCRIPT=git+pip 用の requirements テンプレート（ISS-00349）。
+#
+# GitHub から TAG 固定で charao を入れる（再現性のある実行）。
+# 依存（jsoncomment / pydantic / numpy / jinja2）は charao の pyproject.toml から
+# 自動解決されるので、ここには書かない。
+#
+# 置換される変数：
+#   __CHARAO_TAG__ -> ${CHARAO_TAG}（既定 main）
+
+charao @ git+https://github.com/MatsudaLogicResearch/charao_prj.git@__CHARAO_TAG__

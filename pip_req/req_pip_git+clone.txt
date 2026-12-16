@@ -1,0 +1,13 @@
+# EXEC_SCRIPT=git+clone 用の requirements テンプレート（ISS-00349）。
+#
+# ローカルへ clone した dir を送り、サーバ側でそれを pip install する（非公開リポジトリ向け）。
+# clone 先は --SOURCE にも含める必要がある（debug_run.sh が面倒を見る）。
+# 依存は charao の pyproject.toml から自動解決される。
+#
+# 置換される変数：
+#   __PIP_CLONE_DIR__ -> ${PIP_CLONE_DIR}（既定 ./pip_pkg_${RUN_NAME}）
+#
+# 注意：並列実行では RUN_NAME ごとに clone 先が変わる。生成先 pip_req/req_pip.txt は
+#       固定なので、**異なる RUN_NAME の git+clone を同時に走らせない**こと。
+
+__PIP_CLONE_DIR__
