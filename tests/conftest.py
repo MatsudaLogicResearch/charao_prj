@@ -83,11 +83,16 @@ def run_lrpymrpc(
     )
     if not SERVER_IP:
         pytest.fail("環境変数 GRPC_IP が未設定。lrPymRPC サーバの IP を指定すること（例: export GRPC_IP=192.0.2.10）")
+    # ISS-00352: lrPymRPC 0.5.0 で --REPO_URL が廃止されたため、requirements を生成して
+    #   --REQ_PIP で渡す。ファイルは --SOURCE 配下に無いと転送されないので pip_req を足す。
+    req_file = REPO_ROOT / "pip_req" / "req_pip_e2e.txt"
+    req_file.parent.mkdir(exist_ok=True)
+    req_file.write_text(f"charao @ {CHARAO_REPO_BASE}@{tag}\n")
     cmd = [
         sys.executable, "-m", "lrPymRPC",
         "--SERVER_IP", SERVER_IP,
-        "--REPO_URL", f"charao={CHARAO_REPO_BASE}@{tag}",
-        "--SOURCE", "sample",
+        "--REQ_PIP", "./pip_req/req_pip_e2e.txt",
+        "--SOURCE", "sample", "pip_req",
         "--RESULT", result_dir,
         "--CMD", charao_cmd,
     ]

@@ -120,6 +120,11 @@
 
 ### フェーズ2：E2Eテスト（OSU035 既存セル）
 
+> ⚠️ **2.0 未対応のため skip 中**（2026-12-16、ISS-00352）。`sample/` ディレクトリが既に無く、
+> 対象も charao 0.9.3 のまま。2.0 対応は ISS-00353 で行う。下のコマンド例は
+> `--REPO_URL`（lrPymRPC 0.5.0 で廃止）を `--REQ_PIP` に置き換えたもの
+> （`pip_req/req_pip_e2e.txt` は `tests/conftest.py` が実行時に生成する）。
+
 **テストファイル：** `tests/test_e2e.py` ✓（実装済み）
 **設定ファイル：** `pytest.ini`（プロジェクトルート）
 **期待値：** `tests/fixtures/<シナリオ名>/expected.yaml`
@@ -128,8 +133,8 @@
 ```powershell
 python -m lrPymRPC `
     --SERVER_IP $env:GRPC_IP `
-    --REPO_URL charao=git+https://github.com/MatsudaLogicResearch/charao_prj.git@<TAG> `
-    --SOURCE sample `
+    --REQ_PIP ./pip_req/req_pip_e2e.txt `
+    --SOURCE sample pip_req `
     --RESULT rslt `
     --CMD "python3 -m charao -f OSU035 -v VENDOR -g std -u 5P00 -p TT -t 25.0 --vdd 5.0 --target sample/target <--cells_only ...> <--measures_only ...>"
 ```

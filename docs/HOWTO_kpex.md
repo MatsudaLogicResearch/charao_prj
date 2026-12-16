@@ -58,8 +58,8 @@ lrPymRPC 経由でリモート（環境変数 `GRPC_IP` のサーバ）実行す
 
 ```bash
 python -m lrPymRPC --SERVER_IP "$GRPC_IP" \
-  --REPO_URL klayout-pex=klayout-pex \
-  --SOURCE sample_src --SOURCE_INCLUDE .gds --SOURCE_MATCH sky130_fd_sc_hd \
+  --REQ_PIP ./pip_req/req_pip_kpex.txt \
+  --SOURCE sample_src pip_req --SOURCE_INCLUDE .gds req_pip_kpex.txt --SOURCE_MATCH sky130_fd_sc_hd pip_req \
   --RUN_NAME run_kpex_inv16 --RESULT kpex_out \
   --CMD "python3 -m klayout_pex --pdk sky130A --gds sample_src/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --cell sky130_fd_sc_hd__inv_16 --2.5D --mode RC --out_dir kpex_out --out_spice kpex_out/inv_16_pex.spice"
 ```
@@ -68,10 +68,10 @@ python -m lrPymRPC --SERVER_IP "$GRPC_IP" \
 
 | 引数 | 値 | 意味 |
 |---|---|---|
-| `--REPO_URL` | `klayout-pex=klayout-pex` | リモートに pip install するパッケージ。`<名前>=<pip 指定>` の形式 |
-| `--SOURCE` | `sample_src` | 転送するディレクトリ |
-| `--SOURCE_INCLUDE` | `.gds` | 転送対象の拡張子（**後方一致**） |
-| `--SOURCE_MATCH` | `sky130_fd_sc_hd` | パスに含まれる語で絞る。これが無いと sample_src 全体（他 PDK 込み）を送ってしまう |
+| `--REQ_PIP` | `./pip_req/req_pip_kpex.txt` | リモートで `pip install -r` する requirements（中身は `klayout-pex`）。**`--SOURCE` 配下に置き、転送対象に含める必要がある**（lrPymRPC 0.5.0 で `--REPO_URL` は廃止） |
+| `--SOURCE` | `sample_src pip_req` | 転送するディレクトリ |
+| `--SOURCE_INCLUDE` | `.gds req_pip_kpex.txt` | 転送対象の拡張子・ファイル名（**後方一致**） |
+| `--SOURCE_MATCH` | `sky130_fd_sc_hd pip_req` | パスに含まれる語で絞る。これが無いと sample_src 全体（他 PDK 込み）を送ってしまう。`pip_req` が漏れると requirements が届かない |
 | `--RUN_NAME` | `run_kpex_inv16` | 結果の格納先ディレクトリ |
 | `--RESULT` | `kpex_out` | 回収対象。**トップレベル名のみ**（`tmp/xxx` のようなサブパスは迷子になる＝ISS-00197） |
 | `--CMD` | 下記 | リモートで実行するコマンド。先頭は許可コマンド（`python3` 等）でなければならない |
@@ -110,9 +110,9 @@ pip install と GDS 転送のオーバーヘッドなので、**サーバ側で�
 
 ```bash
 python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" \
-  --REPO_URL klayout-pex=klayout-pex \
-  --SOURCE sample_src tools --SOURCE_INCLUDE .gds .py \
-  --SOURCE_MATCH sky130_fd_sc_hd tools \
+  --REQ_PIP ./pip_req/req_pip_kpex.txt \
+  --SOURCE sample_src tools pip_req --SOURCE_INCLUDE .gds .py req_pip_kpex.txt \
+  --SOURCE_MATCH sky130_fd_sc_hd tools pip_req \
   --RUN_NAME run_kpex_all --RESULT kpex_out \
   --CMD "python3 tools/gds2pex.py --gds sample_src/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --pdk sky130A --prefix sky130_fd_sc_hd__ --out_dir kpex_out --cells inv_1 inv_2 inv_4"
 ```

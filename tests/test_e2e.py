@@ -12,6 +12,9 @@ import yaml
 
 from conftest import find_lib_file, parse_cell_leakage
 
+# ISS-00352: charao 0.9.3 / OSU035 / sample/ 前提のままで 2.0 では動かない。2.0 対応は ISS-00353。
+pytestmark = pytest.mark.skip(reason="E2E は 2.0 未対応（sample/ が無く charao 0.9.3 前提）。ISS-00353 で作り直す")
+
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 

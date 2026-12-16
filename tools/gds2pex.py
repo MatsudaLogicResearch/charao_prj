@@ -12,9 +12,9 @@ Output : <out_dir>/<cell>_pex.spice（＋ kpex 既定の <lib>__<cell>/ 一式�
 
 使用例（lrPymRPC 経由。--SOURCE に tools を足し、--SOURCE_INCLUDE に .py を足すこと）:
   python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" \\
-    --REPO_URL klayout-pex=klayout-pex \\
-    --SOURCE sample_src tools --SOURCE_INCLUDE .gds .py \\
-    --SOURCE_MATCH sky130_fd_sc_hd tools \\
+    --REQ_PIP ./pip_req/req_pip_kpex.txt \\
+    --SOURCE sample_src tools pip_req --SOURCE_INCLUDE .gds .py req_pip_kpex.txt \\
+    --SOURCE_MATCH sky130_fd_sc_hd tools pip_req \\
     --RUN_NAME run_kpex_all --RESULT kpex_out \\
     --CMD "python3 tools/gds2pex.py --gds sample_src/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --pdk sky130A --prefix sky130_fd_sc_hd__ --out_dir kpex_out --cells inv_1 inv_2 inv_4"
 

@@ -1,0 +1,8 @@
+# klayout-pex（kpex）をサーバ側で使うための requirements（ISS-00352）。
+#
+# docs/HOWTO_kpex.md と tools/gds2pex.py の使用例から --REQ_PIP で渡す。
+# lrPymRPC 0.5.0 で --REPO_URL は廃止された。--REQ_PIP のファイルは --SOURCE 配下に
+# 置く必要があるので、--SOURCE / --SOURCE_MATCH に pip_req を、
+# --SOURCE_INCLUDE に req_pip_kpex.txt を足すこと。
+
+klayout-pex

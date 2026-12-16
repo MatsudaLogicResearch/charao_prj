@@ -238,10 +238,10 @@ python -m charao.script.util_make_template4json --stage 1.probe \
     --cell sky130_fd_sc_hd__inv_1 --slew_in 0.001 --load_out 0.001
 
 python -u -m lrPymRPC --SERVER_IP "$GRPC_IP" \
-  --REPO_URL jsoncomment=jsoncomment,pydantic=pydantic,numpy=numpy,jinja2=jinja2 \
-  --SOURCE sample_src sample_target tmp_1.probe_target charao \
-  --SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v \
-  --SOURCE_MATCH sky130 charao --RUN_NAME run_1.probe_target --RESULT rslt \
+  --REQ_PIP ./pip_req/req_pip_local_repo.txt \
+  --SOURCE sample_src sample_target tmp_1.probe_target charao pip_req \
+  --SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v req_pip_local_repo.txt \
+  --SOURCE_MATCH sky130 charao pip_req --RUN_NAME run_1.probe_target --RESULT rslt \
   --CMD "python3 -m charao.script.charao -f sky130 -v fd -r sc_hd -g std -u 1P80 \
          -p TT -t 25.0 --vdd 1.8 --target tmp_1.probe_target \
          --cells_only sky130_fd_sc_hd__inv_1"
