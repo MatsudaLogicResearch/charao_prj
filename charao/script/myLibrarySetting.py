@@ -311,7 +311,10 @@ class MyLibrarySetting(BaseModel):
     self.build_stamp= build_stamp
     
     ## get current time
-    locale.setlocale(locale.LC_TIME, 'en_US.UTF-8')
+    try:
+      locale.setlocale(locale.LC_TIME, 'en_US.UTF-8')
+    except locale.Error:
+      locale.setlocale(locale.LC_TIME, 'C')
     now = datetime.datetime.now()
     tz = time.tzname[0]
     now_str = now.strftime(f"%a %b %e %H:%M:%S {tz} %Y")  
