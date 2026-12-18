@@ -103,7 +103,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["p"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","0"],tmg_when="i0&!c0", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["r"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0", specify=""),
            ]
     },
     #---------------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["p"],"r":["1"]}
                         ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","f","f","0"], tmg_when="!i0&!c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["p"],"r":["1"]}
-                        ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","0"], tmg_when="i0&!c0", timing_default=True, specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);;"),
+                        ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","0"], tmg_when="i0&!c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["r"],"r":["1"]}
                         ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","1"], tmg_when="i0&c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              #--- setup_falling -- when:RN（RN inactive 前提、 orig latrnq）
@@ -222,7 +222,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["1"],"r":["0"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","1","","1"],tmg_when="i0&c0&!r0", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["r"],"r":["1"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&r0", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&r0", specify=""),
            ]
     },
     #---------------------------------------------------------------------------------------
@@ -294,7 +294,7 @@ def get_logic_dict():
              #--- preset (SETN fall -> Q rise) -- D x E の 3 when + ifnone(timing_default)。orig latsnq: !D&!E / !D&E / D&!E + ifnone
              #     全 entry ival[i]=0（t_init で D=0 を取り込み内部状態 IQ2=0→Q=0 を作る）。 mondrv_oirc[1] が t_in(=when) の D 値
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["f"],"s":["1"]}
-                        ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","0"], tmg_when="!i0&!c0", timing_default=True, specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);;"),
+                        ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","0"], tmg_when="!i0&!c0", specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["1"],"s":["1"]}
                         ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","1"], tmg_when="!i0&c0", specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["f"],"s":["1"]}
@@ -341,7 +341,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1"],"c":["1"],"s":["0"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&!s0", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1"],"c":["r"],"s":["1"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&s0", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&s0", specify=""),
            ]
     },
     #---------------------------------------------------------------------------------------
@@ -479,7 +479,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["f"],"r":["1"],"s":["1"]}
                         ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","f","f","0"], tmg_when="!i0&!c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["f"],"r":["1"],"s":["1"]}
-                        ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","0"], tmg_when="i0&!c0", timing_default=True, specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);;"),
+                        ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","0"], tmg_when="i0&!c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","r0"], pin_oirc=["o0","i0","r0","c0"], ival={"o":["1"],"i":["1"],"b":[],"c":["1"],"r":["1"],"s":["1"]}
                         ,meas_types=["clear","power_tout"],tmg_sense="pos",arc_oirc=["f","1","f","1"], tmg_when="i0&c0", specify="(negedge r0 => (o0 +: 1'b0)) = (0,0);"),
              #--- preset (SETN fall -> Q rise) -- D x E x RN の 7 when + ifnone(timing_default)。orig latrsnq: D&E&RN を除く 7 + ifnone
@@ -487,7 +487,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["f"],"r":["0"],"s":["1"]}
                         ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","0"], tmg_when="!i0&!c0&!r0", specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["f"],"r":["1"],"s":["1"]}
-                        ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","0"], tmg_when="!i0&!c0&r0", timing_default=True, specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);;"),
+                        ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","0"], tmg_when="!i0&!c0&r0", specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["1"],"r":["0"],"s":["1"]}
                         ,meas_types=["preset","power_tout"],tmg_sense="neg",arc_oirc=["r","0","f","1"], tmg_when="!i0&c0&!r0", specify="(negedge s0 => (o0 -: 1'b1)) = (0,0);"),
              MyExpectCell(pin_tr=["o0","s0"], pin_oirc=["o0","i0","s0","c0"], ival={"o":["0"],"i":["0"],"b":[],"c":["1"],"r":["1"],"s":["1"]}
@@ -567,7 +567,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["1"],"r":["1"],"s":["0"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&r0&!s0", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["u","d"],"i":["1"],"c":["r"],"r":["1"],"s":["1"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&r0&s0", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="i0&c0&r0&s0", specify=""),
            ]
     },
     #---------------------------------------------------------------------------------------
@@ -594,7 +594,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["1","0"],"b":[],"c":["f"]}
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","1","","r"], tmg_when="i0&!i1", specify=""),
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","0"],"b":[],"c":["r"]}
-                         ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","1","","f"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);", timing_default=True),
+                         ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","1","","f"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);"),
              #--- setup E (vs CLK rise、 when なし=orig 一致)。 負エッジ側は latched=0 -> Q 遷移なし = arc[0] stable
              MyExpectCell(pin_tr=["i0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["0","0"],"b":[],"c":["p"]}
                         ,meas_types=["setup_rising"] ,tmg_sense="non",arc_oirc=["r","r","","r"], tmg_when="", specify="$setup(posedge i0, posedge c0, 0, notifier);"),
@@ -658,7 +658,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","0"],"c":["r"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&!i1", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","1"],"c":["r"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&i1", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&i1", specify=""),
            ]
     },
     #---------------------------------------------------------------------------------------
@@ -683,7 +683,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","0"],"b":[],"c":["1"]}
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","1","","f"], tmg_when="i0&!i1", specify=""),
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["1","0"],"b":[],"c":["f"]}
-                         ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","1","","r"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);", timing_default=True),
+                         ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","1","","r"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);"),
              #--- setup E (vs CLKN fall)。 負エッジ側は latched=0 -> Q=1 のまま = arc[0] stable
              MyExpectCell(pin_tr=["i0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["0","0"],"b":[],"c":["1"]}
                         ,meas_types=["setup_falling"] ,tmg_sense="non",arc_oirc=["r","r","","f"], tmg_when="", specify="$setup(posedge i0, negedge c0, 0, notifier);"),
@@ -747,7 +747,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","0"],"c":["r"]}
                         ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&!i1", specify=""),
              MyExpectCell(pin_tr=["",""], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","1"],"c":["r"]}
-                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&i1", specify="", power_default=True),
+                        ,meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","1","","1"],tmg_when="c0&i0&i1", specify=""),
            ]
     },
   }

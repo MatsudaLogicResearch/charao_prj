@@ -42,7 +42,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["","","i0",""],ival={"o":[""],"i":["1"]},meas_types=["passive"],tmg_sense="non",arc_oirc=["","","f",""], tmg_when="", specify=""),
              #--- leakage
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["","","i0",""],ival={"o":[""],"i":["0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["","","0",""], tmg_when="!i0", specify=""), #ISS-00135: 上記同様 passive と整合
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["","","i0",""],ival={"o":[""],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["","","1",""], tmg_when="i0" , specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["","","i0",""],ival={"o":[""],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["","","1",""], tmg_when="i0" , specify=""),
             ]
     },
 
@@ -87,7 +87,7 @@ def get_logic_dict():
             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="", specify="(i0 => o0) = (0,0);"),
              #--- leakage
             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0", specify=""),
-            MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0", specify="", power_default=True),
+            MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0", specify=""),
             ]
     },
 
@@ -104,7 +104,7 @@ def get_logic_dict():
             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="", specify="(i0 => o0) = (0,0);"),
              #--- leakage
             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0", specify=""),
-            MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0", specify="", power_default=True),
+            MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0", specify=""),
             ]
     },
     
@@ -121,7 +121,7 @@ def get_logic_dict():
             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="", specify="(i0 => o0) = (0,0);"),
              #--- leakage
             MyExpectCell(pin_tr=["i0",""],     pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0", specify=""), #ISS-00135 (pin_oirc[i]="" / pin_oirc[r]=i0), ISS-00127: leakage は cell-level
-            MyExpectCell(pin_tr=["i0",""],     pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0", specify="", power_default=True),
+            MyExpectCell(pin_tr=["i0",""],     pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0", specify=""),
             ]
     },
     
@@ -136,9 +136,9 @@ def get_logic_dict():
             "functions":{"o0":"i0&i1"},
             "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1", specify="(i0 => o0) = (0,0);"),
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0", specify="(i1 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1", specify=""),
@@ -148,7 +148,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -160,13 +160,13 @@ def get_logic_dict():
             "functions":{"o0":"i0&i1&i2"},
             "expect":
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i1&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&!i2", specify=""),
@@ -194,7 +194,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -206,16 +206,16 @@ def get_logic_dict():
             "functions":{"o0":"i0&i1&i2&i3"},
             "expect":
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i1&i2&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2&i3", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2&i3", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i2&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2&i3", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2&i3", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i1&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1&i3", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1&i3", specify="(i2 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["1","1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i1&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1&i2", specify="(i3 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1&i2", specify="(i3 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&!i2&!i3", specify=""),
@@ -289,7 +289,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&i3", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&i3", specify=""),
              ]
     },
     
@@ -301,10 +301,10 @@ def get_logic_dict():
            "functions":{"o0":"i0|i1"},
            "expect":
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0", specify="(i1 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="i1", specify=""),
@@ -314,7 +314,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -325,13 +325,13 @@ def get_logic_dict():
            "functions":{"o0":"i0|i1|i2"},
            "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1&!i2", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1&!i2", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i2", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i2", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1", specify="(i2 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="!i1&i2", specify=""),
@@ -359,7 +359,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -370,16 +370,16 @@ def get_logic_dict():
            "functions":{"o0":"i0|i1|i2|i3"},
            "expect":
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i1&!i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1&!i2&!i3", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i1&!i2&!i3", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&!i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i2&!i3", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i2&!i3", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&!i1&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1&!i3", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1&!i3", specify="(i2 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["0","0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1&!i2", specify="(i3 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["0","0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&!i1&!i2", specify="(i3 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="!i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="!i1&!i2&i3", specify=""),
@@ -453,7 +453,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&i3", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&i3", specify=""),
              ]
     },
     
@@ -465,10 +465,10 @@ def get_logic_dict():
              "functions":{"o0":"!(i0&i1)"},
              "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0", specify="(i1 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="!i1", specify=""),
@@ -478,7 +478,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -489,13 +489,13 @@ def get_logic_dict():
              "functions":{"o0":"!(i0&i1&i2)"},
              "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i1&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="!i1&!i2", specify=""),
@@ -523,7 +523,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -534,16 +534,16 @@ def get_logic_dict():
              "functions":{"o0":"!(i0&i1&i2&i3)"},
              "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i1&i2&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2&i3", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2&i3", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i2&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2&i3", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2&i3", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i1&i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1&i3", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1&i3", specify="(i2 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["1","1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i1&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1&i2", specify="(i3 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["1","1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1&i2", specify="(i3 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="!i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="!i1&!i2&!i3", specify=""),
@@ -617,7 +617,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&i3", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&i3", specify=""),
              ]
     },
 
@@ -629,10 +629,10 @@ def get_logic_dict():
             "functions":{"o0":"!(i0|i1)"},
             "expect":
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0", specify="(i1 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="i1", specify=""),
@@ -642,7 +642,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -653,13 +653,13 @@ def get_logic_dict():
             "functions":{"o0":"!(i0|i1|i2)"},
             "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1&!i2", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1&!i2", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i2", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i2", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1", specify="(i2 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&i2", specify=""),
@@ -687,7 +687,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -698,16 +698,16 @@ def get_logic_dict():
             "functions":{"o0":"!(i0|i1|i2|i3)"},
             "expect":                                                     
             [MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i1&!i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1&!i2&!i3", specify="(i0 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i1&!i2&!i3", specify="(i0 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0&!i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i2&!i3", specify="(i1 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i2&!i3", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0&!i1&!i3", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1&!i3", specify="(i2 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1&!i3", specify="(i2 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["1"],"i":["0","0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="!i0&!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["0","0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1&!i2", specify="(i3 => o0) = (0,0);;"),
+             MyExpectCell(pin_tr=["o0","i3"], pin_oirc=["o0","","i3",""],ival={"o":["0"],"i":["0","0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="!i0&!i1&!i2", specify="(i3 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&!i2&i3", specify=""),
@@ -781,7 +781,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2&!i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2&i3", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&!i3", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&i3", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2&i3", specify=""),
              ]
     },
 
@@ -808,7 +808,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1", specify=""),
             ]
     },
 
@@ -834,7 +834,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&!i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1", specify=""),
             ]
     },
 
@@ -855,20 +855,20 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i2&!i1", specify="(i0 => o0) = (0,0);"),
              # I0→Z (S=0), I1=1
              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i2&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i2&i1", specify="(i0 => o0) = (0,0);;", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i2&i1", specify="(i0 => o0) = (0,0);"),
 
              # I1→Z (S=1), I0=0
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i2&!i0", specify=""),
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i2&!i0", specify="(i1 => o0) = (0,0);"),
              # I1→Z (S=1), I0=1
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i2&i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i2&i0", specify="(i1 => o0) = (0,0);;", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i2&i0", specify="(i1 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&i1", specify=""),
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&i1", specify="(i2 => o0) = (0,0);"),
 
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&!i1", specify="(i2 => o0) = (0,0);", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&!i1", specify="(i2 => o0) = (0,0);"),
              #--- power_tin (input pin internal_power, output stable state)
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&i2", specify=""),
@@ -890,7 +890,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify=""),
             ]
     },
 
@@ -913,7 +913,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&!i2", specify="(i0 => o0) = (0,0);"),
              #--- i1 & i2  (others_xor=0 → pos) ---
              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i1&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);"),
 
              #--- i1 arcs ---
              #--- !i0 & !i2  (others_xor=0 → pos) ---
@@ -927,7 +927,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&!i2", specify="(i1 => o0) = (0,0);"),
              #--- i0 & i2  (others_xor=0 → pos) ---
              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i2", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);"),
 
              #--- i2 arcs ---
              #--- !i0 & !i1  (others_xor=0 → pos) ---
@@ -941,7 +941,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&!i1", specify="(i2 => o0) = (0,0);"),
              #--- i0 & i1  (others_xor=0 → pos) ---
              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i0&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);", timing_default=True),
+             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);"),
 
              #--- leakage (2^3 = 8 input combinations) ---
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1&!i2", specify=""),
@@ -951,7 +951,7 @@ def get_logic_dict():
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&!i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&i2", specify=""),
              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify=""),
             ]
     },
 
@@ -974,7 +974,7 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i1&!i2", specify="(i0 => o0) = (0,0);"),
               #--- i1 & i2  (others_xor=0 → neg) ---
               MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i1&i2", specify=""),
-              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);", timing_default=True),
+              MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i1&i2", specify="(i0 => o0) = (0,0);"),
 
               #--- i1 arcs ---
               #--- !i0 & !i2  (others_xor=0 → neg) ---
@@ -988,7 +988,7 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&!i2", specify="(i1 => o0) = (0,0);"),
               #--- i0 & i2  (others_xor=0 → neg) ---
               MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i2", specify=""),
-              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);", timing_default=True),
+              MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i2", specify="(i1 => o0) = (0,0);"),
 
               #--- i2 arcs ---
               #--- !i0 & !i1  (others_xor=0 → neg) ---
@@ -1002,7 +1002,7 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i0&!i1", specify="(i2 => o0) = (0,0);"),
               #--- i0 & i1  (others_xor=0 → neg) ---
               MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&i1", specify=""),
-              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);", timing_default=True),
+              MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&i1", specify="(i2 => o0) = (0,0);"),
 
               #--- leakage (2^3 = 8 input combinations、XNOR=1 のとき u、XNOR=0 のとき d) ---
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&!i1&!i2", specify=""),
@@ -1012,7 +1012,7 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&!i2", specify=""),
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&i2", specify=""),
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2", specify=""),
-              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify="", power_default=True),
+              MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
   }

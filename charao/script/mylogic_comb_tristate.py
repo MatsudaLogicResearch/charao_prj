@@ -61,7 +61,7 @@ def get_logic_dict():
                MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""], ival={"o":["0"],"i":["0","1"]}
                            ,meas_types=["delay","power_tout"], tmg_sense="pos", arc_oirc=["r","","r",""], tmg_when="i1", specify=""),
                MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""], ival={"o":["1"],"i":["1","1"]}
-                           ,meas_types=["delay","power_tout"], tmg_sense="pos", arc_oirc=["f","","f",""], tmg_when="i1", specify="(i0 => o0) = (0,0);;"),
+                           ,meas_types=["delay","power_tout"], tmg_sense="pos", arc_oirc=["f","","f",""], tmg_when="i1", specify="(i0 => o0) = (0,0);"),
                #--- three_state_enable arc (EN rise -> Z to active value, no when, fall/rise pair)
                # I=1: ext drive 0 -> internal 1 (Z rise)
                MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","i0","i1",""], ival={"o":["0"],"i":["1","0"]}
@@ -99,7 +99,7 @@ def get_logic_dict():
                MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""], ival={"o":["d"],"i":["0","1"]}
                            ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["0","","0",""], tmg_when="!i0&i1", specify=""),
                MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""], ival={"o":["u"],"i":["1","1"]}
-                           ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["1","","1",""], tmg_when="i0&i1", specify="", power_default=True),
+                           ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["1","","1",""], tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -124,7 +124,7 @@ def get_logic_dict():
                MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""], ival={"o":["1"],"i":["0","1"]}
                            ,meas_types=["delay","power_tout"], tmg_sense="neg", arc_oirc=["f","r","r",""], tmg_when="i1", specify=""),
                MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""], ival={"o":["0"],"i":["1","1"]}
-                           ,meas_types=["delay","power_tout"], tmg_sense="neg", arc_oirc=["r","f","f",""], tmg_when="i1", specify="(i0 => o0) = (0,0);;"),
+                           ,meas_types=["delay","power_tout"], tmg_sense="neg", arc_oirc=["r","f","f",""], tmg_when="i1", specify="(i0 => o0) = (0,0);"),
                #--- three_state_enable arc (EN rise -> ZN to active value, sense=pos)
                # I=1: ZN=0 (ext drive 1 -> internal 0, ZN fall)
                MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","i0","i1",""], ival={"o":["1"],"i":["1","0"]}
@@ -162,7 +162,7 @@ def get_logic_dict():
                MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""], ival={"o":["u"],"i":["0","1"]}
                            ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["1","0","0",""], tmg_when="!i0&i1", specify=""),
                MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""], ival={"o":["d"],"i":["1","1"]}
-                           ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["0","1","1",""], tmg_when="i0&i1", specify="", power_default=True),
+                           ,meas_types=["leakage"], tmg_sense="non", arc_oirc=["0","1","1",""], tmg_when="i0&i1", specify=""),
              ]
     },
     #---------------------------------------------------------------------------------------
@@ -191,7 +191,7 @@ def get_logic_dict():
                MyExpectCell(pin_tr=["b0",""], pin_oirc=["b0","","b0",""], ival={"o":[],"i":[],"b":["0"]}
                            ,meas_types=["leakage"] ,tmg_sense="non",arc_oirc=["0","","0",""], tmg_when="!b0", specify=""),
                MyExpectCell(pin_tr=["b0",""], pin_oirc=["b0","","b0",""], ival={"o":[],"i":[],"b":["1"]}
-                           ,meas_types=["leakage"] ,tmg_sense="non",arc_oirc=["1","","1",""], tmg_when="b0", specify="", power_default=True),
+                           ,meas_types=["leakage"] ,tmg_sense="non",arc_oirc=["1","","1",""], tmg_when="b0", specify=""),
              ]
     },
   }

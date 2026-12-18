@@ -27,6 +27,8 @@ def _ival_late(v):
   return {"0":"0", "1":"1", "r":"1", "f":"0", "p":"0", "n":"1", "u":"1", "d":"0"}.get(v, v)
 
 
+_WARNED_DEPRECATED_DEFAULT = False   # SPEC_when_default §5: 廃止フラグの警告は 1 回だけ
+
 @dataclass
 class MyExpectCell:
   #-- ISS-00127: 記述順 pin_tr → pin_oirc → ival → arc_oirc → meas_types → ...
@@ -40,11 +42,20 @@ class MyExpectCell:
   meas_type   : str = field(default="", init=False)      ; #internal use only, set by runExpectation in loop
   tmg_sense   : str = "pos"            ; #timing_sense=pos,neg,non
   tmg_when    : str = ""               ; #when condition in .lib/.v (optional)
-  specify     : str = ""               ; #specify code in .v (optional). ";;" marks verilog ifnone.
-  timing_default : bool = False        ; #emit when-less Liberty default block (independent of specify ";;")
-  power_default  : bool = False        ; #emit default leakage_power() block with max value of same related_pg_pin (ISS-00116)
+  specify     : str = ""               ; #specify code in .v (optional). ifnone は自動出力（";;" 終端は廃止、付いていても無視）
+  #-- 廃止（SPEC_when_default §5、2026-12-16）。default / ifnone は when 付き group があれば自動で出る。
+  #   既存の mylogic_user.py との互換のため受け付けるが、値は使わない（指定があれば警告を 1 回だけ出す）。
+  timing_default : bool = False
+  power_default  : bool = False
 
   def __post_init__(self):
+
+    ##-- SPEC_when_default §5: 廃止したフラグ・";;" の指定は無視し、警告を 1 回だけ出す
+    global _WARNED_DEPRECATED_DEFAULT
+    if (self.timing_default or self.power_default or self.specify.rstrip().endswith(";;")) and not _WARNED_DEPRECATED_DEFAULT:
+      print("[WARN] timing_default / power_default / specify の \";;\" は廃止された（無視する）。"
+            "default と ifnone は when 付きの group があれば自動で出る（docs/SPEC_when_default.md）。")
+      _WARNED_DEPRECATED_DEFAULT = True
 
     ##-- generate rval(result value)
     ##   ISS-00101: mondrv_oirc が指定（非空要素あり）なら従来通り。 空なら ival 後半値 + arc_oirc

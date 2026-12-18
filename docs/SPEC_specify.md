@@ -102,22 +102,26 @@ input pin 取り込み方式で作る。
 
 ---
 
-## 6. ifnone（`;;` サフィックス）
+## 6. ifnone（自動出力）
 
-> ⚠ `2.0.0` で `;;` の手書きは不要になる予定（`ifnone` を自動出力）。`SPEC_when_default.md` を参照。
-
-`specify` 文字列が **`;;`（セミコロン 2 個）で終わる**と ifnone フラグが立ち、
-`if (<when>) <specify>` に加えて `ifnone <specify>` も出力される。
+**`ifnone` は自動で出す**（2026-12-16、`SPEC_when_default.md` §5）。
+以前の `;;`（セミコロン 2 個）終端による手書きの指定は**廃止**した。付いていても無視し、
+`;` 1 個として扱う（警告を 1 回出す）。
 
 - **用途**：when 付きの timing arc 群に対し、「上記 when のいずれにも
-  該当しない条件」 のデフォルト arc を `.v` specify に宣言する。
-- `;;` は出力時に `;` 1 個へ正規化される。
+  該当しない条件」（条件の書き漏れ、側入力が X / Z）のデフォルト arc を `.v` specify に宣言する。
+- **出す条件**：同じ module path（specify の文字列）に `if (<when>)` 付きの行が 1 つ以上あり、
+  同じ path の条件無しの行が無いとき、**最後の `if` の直後に `ifnone` を 1 本**出す。
+- **timing check（`$setup` / `$hold` 等）は対象外**。Verilog の `ifnone` は module path にしか書けず、
+  条件無しの check を足すと条件付きの check と二重に違反が出るため（2026-12-16 ダーマツ判断）。
+  `.lib` 側の constraint には default を出す。
 - 例：
 
   ```
-  specify="(i0 => o0) = (0,0);;"  かつ  tmg_when="active"
-    →  .v:  if (active) (i0 => o0) = (0,0);
-            ifnone     (i0 => o0) = (0,0);
+  specify="(i0 => o0) = (0,0);"  で  tmg_when="i1" と "!i1" の 2 entry
+    →  .v:  if (i1)  (i0 => o0) = (0,0);
+            if (!i1) (i0 => o0) = (0,0);
+            ifnone   (i0 => o0) = (0,0);
   ```
 
 ### 6.1 ifnone × edge-sensitive path の切替（`` `ifdef D_USE_IFNONE_SIMPLE ``）
@@ -187,19 +191,17 @@ charao の seq セルは `mylogic_*.py` の **vcode** で primitive をインス
 
 ## 7. `.lib` timing block との対応
 
-> ⚠ `2.0.0` で `timing_default` も廃止予定（default block と `ifnone` を対で自動出力）。`SPEC_when_default.md` を参照。
-
-`specify` は `.v` 専用。 `.lib` の `when` / default block は別フィールドで制御する。
-同じ `MyExpectCell` から生成されるが、 出力経路は独立している。
+`specify` は `.v` 専用。 `.lib` の `when` / default block は `tmg_when` から決まる。
+同じ `MyExpectCell` から生成される。
 
 | | `.v` specify | `.lib` timing block |
 |---|-------------|--------------------|
 | 条件分岐 | `if (<when>)` ← `tmg_when` | `when : "..."` ← `tmg_when` |
-| デフォルト | `ifnone` ← specify の `;;` | when-less default block ← `timing_default=True` |
+| デフォルト | `ifnone`（**自動**、§6） | when-less default block（**自動**、値は全条件の点ごとの max） |
 
-orig vendor lib の `ifnone { timing_type:clear; ... }` 相当を charao で出すには、
-`.v` 側は specify を `;;` で終え、 `.lib` 側は当該 `MyExpectCell` に
-`timing_default=True` を設定する（両者はそれぞれ独立に指定が必要）。
+`.lib` の default と `.v` の `ifnone` は、**when 付きの group があれば対で自動出力**される
+（`SPEC_when_default.md`）。`timing_default` / `power_default` フラグは**廃止**した
+（受け付けるが無視し、警告を 1 回出す）。
 
 ---
 

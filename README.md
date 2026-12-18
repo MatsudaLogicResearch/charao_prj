@@ -195,7 +195,7 @@ pytest tests/test_e2e.py::TestStdCombLeakageInv -v
 - [Verilog プリミティブ仕様](docs/SPEC_primitives.md)：生成する Verilog が必要とする 4 つの UDP（`udp_iq_ff_n` / `udp_iq_ff_hn` / `udp_iq_latch_n` / `udp_iq_latch_hn`）、ポート順と意味、入力の `<target>/std_primitives.v`、出力の `<lib_basename>_primitives.v`、新しい PDK への移植手順
 - [セル定義 jsonc 仕様](docs/SPEC_cell_jsonc.md)：`std_comb.jsonc` / `std_seq.jsonc` の書き方 — `ports_dict`（ピン順は subckt と一致させる。電源ピンは値に実際のピン名を書く）、`template_kgn` と使えるテンプレートの種類、新しい PDK への移植手順
 - [テンプレート生成仕様](docs/SPEC_make_templates.md)：`util_make_template4json.py` が測定から `templates` を決める方法 — 5 段階（`1.probe` / `2.report` / `3.scan` / `4.analyze` / `5.build`）、`index_1[min/max]` と `index_2[min]` の決め方、セルごとの `max_capacitance` の収束ループ、FF で `--measures_only` を使うときの注意（FF の delay の measure は `delay` ではなく `rising_edge` / `falling_edge`）
-- [when / default 出力仕様](docs/SPEC_when_default.md)：条件付きの arc（`when`）と条件無しの default を `.lib` と `.v` にどう出すか — 全条件 ＋ default 1 つ（`.lib`）／`ifnone` 1 本（`.v`）を必ず対で出す。default は全条件の点ごとの max（`2.0.0` で実装予定）
+- [when / default 出力仕様](docs/SPEC_when_default.md)：条件付きの arc（`when`）と条件無しの default を `.lib` と `.v` にどう出すか — 全条件 ＋ default 1 つ（`.lib`）／`ifnone` 1 本（`.v`）を必ず対で出す。default は全条件の点ごとの max（`feature/2.0.0` で実装済み）
 
 ## ライセンス
 

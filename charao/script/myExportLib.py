@@ -32,6 +32,78 @@ from .myConditionsAndResults import MyConditionsAndResults  as Mcar
 #from .myExpectCell          import logic_dict              
 #from .myExpectCell          import code_primitive
 
+#=============================================================================
+# when / default（docs/SPEC_when_default.md、2026-12-16 確定）
+#   when 付きの group があれば、when 無しの default を 1 つ自動で出す。
+#   default の各表は「全条件の点ごとの max」。印字済みの LUT 文字列を数値として比べ、
+#   各点で最大の条件の値（文字列）をそのまま採るので、default の各点は必ずどれかの
+#   when の値と一致する（SPEC §6 の 2）。
+#=============================================================================
+_LUT_ROW_SEP = ",\\\n          "
+
+def _need_default(whens) -> bool:
+  """when 付きがあり、かつ when 無しの block がまだ無いとき True"""
+  ws = set(whens)
+  return any(w != "" for w in ws) and ("" not in ws)
+
+def _lut_max(luts:list) -> list:
+  """同じ index を持つ LUT（set_lut が作る行リスト）の点ごとの max を同じ書式で返す"""
+  luts = [l for l in luts if l]
+  if not luts:
+    return []
+  def _split(lut):
+    head = []
+    for i, ln in enumerate(lut):
+      if ln.startswith("values"):
+        return head, ln, "\n".join(lut[i+1:])
+      head.append(ln)
+    print(f"[ERROR] _lut_max: values 行が無い LUT: {lut}")
+    my_exit()
+  head0, vline0, _ = _split(luts[0])
+  tables = []
+  for lut in luts:
+    head, vline, body = _split(lut)
+    if head != head0:
+      print(f"[ERROR] _lut_max: index が条件間で違う（default を作れない）: {head0} / {head}")
+      my_exit()
+    rows = [[t.strip() for t in r.split(",")] for r in re.findall(r'"([^"]*)"', body)]
+    tables.append(rows)
+  shape = [len(r) for r in tables[0]]
+  for t in tables[1:]:
+    if [len(r) for r in t] != shape:
+      print(f"[ERROR] _lut_max: 表の大きさが条件間で違う: {shape} / {[len(r) for r in t]}")
+      my_exit()
+  out_rows = []
+  for i, n in enumerate(shape):
+    row = []
+    for j in range(n):
+      row.append(max((t[i][j] for t in tables), key=lambda x: float(x)))
+    out_rows.append('"' + ", ".join(row) + '"')
+  return head0 + [vline0, _LUT_ROW_SEP.join(out_rows) + ");"]
+
+def _power_level_line(targetCell, port, quote=True):
+  voltage = "IO_VOLTAGE" if (port in targetCell.io_voltage) else "CORE2_VOLTAGE" if (port in targetCell.vdd2_voltage) else "CORE_VOLTAGE"
+  return f'        power_level : "{voltage}";' if quote else f'      power_level : {voltage};'
+
+def _emit_table(outlines, name, tmpl, lut):
+  outlines.append(f'        {name} ({tmpl}) {{')
+  for ln in lut:
+    outlines.append(f'          {ln}')
+  outlines.append(f'        }}')
+
+def _check_edges(group_list, dir_key, what):
+  """ISS-00346: when 間で edge 構成（cell_rise / cell_fall 等）が違えば error で止める。
+  when が成り立つと STA は default セット全体を無効化するので、片 edge だけの when があると
+  もう片方の edge のパスが消える（OpenSTA 3.1.0 で実測）。timing の default を作る直前に呼ぶ。"""
+  edges = {}
+  for h in group_list:
+    edges.setdefault(h.timing_when, set()).add(h.direction_in_lib[dir_key])
+  if len(set(frozenset(e) for e in edges.values())) > 1:
+    print(f"[ERROR] ISS-00346: when 間で edge 構成が違う（default を作れない）: {what}")
+    for w, e in sorted(edges.items()):
+      print(f"[ERROR]   when=\"{w}\" : {sorted(e)}")
+    my_exit()
+
 def exportFiles(targetCell:Mls, harnessList:list[Mcar]):
 
   ## remove unuse harness
@@ -312,8 +384,8 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
       outlines.append(f'      value : {f2s_ceil(f=h.pleak/targetLib.leakage_power_mag,sigdigs=sigdigs)};')
       outlines.append(f'    }}')
 
-    # ISS-00116: default leakage_power() block (when なし、 同 related_pg_pin の max value)
-    if any(h.mec.power_default for h in h_list):
+    # ISS-00116 / SPEC_when_default: when 付きがあれば default leakage_power()（when なし、全条件の max）を自動で出す
+    if _need_default(h.timing_when for h in h_list):
       max_pleak = max(h.pleak for h in h_list)
       outlines.append(f'    leakage_power() {{')
       outlines.append(f'      related_pg_pin : "{vdd_pin_leak}";')
@@ -521,24 +593,23 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
       ##
       outlines.append(f'      }}') ## timing end
 
-      # Add default (when-less) timing block if any entry in this group sets timing_default=True
-      # (Liberty default block for STA/synthesis compatibility; independent of verilog ifnone)
-      if timing_when and any(h.mec.timing_default for h in group_list):
-        outlines.append(f'      timing () {{')
-        outlines.append(f'        related_pin : "{targetCell.replace_by_portmap(target_relport)}";')
-        outlines.append(f'        timing_sense : "{h1.timing_sense}";')
-        outlines.append(f'        timing_type : "{h1.timing_type}";')
-        for h in group_list:
-          t=h.template
-          outlines.append(f'        {h.direction_in_lib["prop"]} ({t.kind}_template_{t.grid}) {{')
-          for lut_line in h.lut["prop"]:
-            outlines.append(f'          {lut_line}')
-          outlines.append(f'        }}')
-          outlines.append(f'        {h.direction_in_lib["tran"]} ({t.kind}_template_{t.grid}) {{')
-          for lut_line in h.lut["trans"]:
-            outlines.append(f'          {lut_line}')
-          outlines.append(f'        }}')
-        outlines.append(f'      }}') ## default timing end
+    #-- SPEC_when_default: (related_pin, timing_type, timing_sense) ごとに default timing を 1 つ
+    _key = lambda x: (x.lib_related_pin, x.timing_type, x.timing_sense)
+    for (target_relport,timing_type,timing_sense),group in groupby(sorted(h_list_t, key=_key), key=_key):
+      group_list = list(group)
+      if not _need_default(h.timing_when for h in group_list):
+        continue
+      _check_edges(group_list, "prop", f"cell={targetCell.cell} pin={port} related_pin={target_relport} timing_type={timing_type} timing_sense={timing_sense}")
+      outlines.append(f'      timing () {{')
+      outlines.append(f'        related_pin : "{targetCell.replace_by_portmap(target_relport)}";')
+      outlines.append(f'        timing_sense : "{timing_sense}";')
+      outlines.append(f'        timing_type : "{timing_type}";')
+      for d in sorted(set(h.direction_in_lib["prop"] for h in group_list)):
+        hs = [h for h in group_list if h.direction_in_lib["prop"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d,                               f'{t.kind}_template_{t.grid}', _lut_max([h.lut["prop"]  for h in hs]))
+        _emit_table(outlines, hs[0].direction_in_lib["tran"],  f'{t.kind}_template_{t.grid}', _lut_max([h.lut["trans"] for h in hs]))
+      outlines.append(f'      }}') ## default timing end
 
     ##-------------------------------------------------------------------------
     ## energy(power)
@@ -597,20 +668,21 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
         
       outlines.append(f'      }}') ## port end
 
-      # Add default (when-less) internal_power block if any entry in this group sets timing_default=True
-      if h1.timing_when != "" and any(h.mec.timing_default for h in group_list):
-        outlines.append(f'      internal_power () {{')
-        if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
-          voltage = "IO_VOLTAGE" if (port in targetCell.io_voltage) else "CORE2_VOLTAGE" if (port in targetCell.vdd2_voltage) else "CORE_VOLTAGE"
-          outlines.append(f'        power_level : "{voltage}";')
-        outlines.append(f'        related_pin : "{targetCell.replace_by_portmap(target_relport)}";')
-        for h in group_list:
-          t = h.template
-          outlines.append(f'        {h.direction_in_lib["power"]} ({t.kind}_energy_template_{t.grid}) {{')
-          for lut_line in h.lut["eintl"]:
-            outlines.append(f'          {lut_line}')
-          outlines.append(f'        }}')
-        outlines.append(f'      }}') ## default port end
+    #-- SPEC_when_default: (related_pin, timing_type) ごとに default internal_power を 1 つ
+    _key = lambda x: (x.lib_related_pin, x.timing_type)
+    for (target_relport,timing_type),group in groupby(sorted(h_list_e, key=_key), key=_key):
+      group_list = list(group)
+      if not _need_default(h.timing_when for h in group_list):
+        continue
+      outlines.append(f'      internal_power () {{')
+      if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
+        outlines.append(_power_level_line(targetCell, port))
+      outlines.append(f'        related_pin : "{targetCell.replace_by_portmap(target_relport)}";')
+      for d in sorted(set(h.direction_in_lib["power"] for h in group_list)):
+        hs = [h for h in group_list if h.direction_in_lib["power"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d, f'{t.kind}_energy_template_{t.grid}', _lut_max([h.lut["eintl"] for h in hs]))
+      outlines.append(f'      }}') ## default internal_power end
 
     outlines.append(f'    }}') ## out pin end
 
@@ -693,6 +765,17 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
 
       outlines.append(f'      }}') ## power_tin biport internal_power end
 
+    #-- SPEC_when_default: power_tin（biport）の default internal_power
+    if _need_default(h.timing_when for h in h_list_bp):
+      outlines.append(f'      internal_power () {{')
+      if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
+        outlines.append(_power_level_line(targetCell, port))
+      for d in sorted(set(h.direction_in_lib["passive_power"] for h in h_list_bp)):
+        hs = [h for h in h_list_bp if h.direction_in_lib["passive_power"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d, f'{t.kind}_energy_template_{t.grid}', _lut_max([h.lut["eintl"] for h in hs]))
+      outlines.append(f'      }}') ## default internal_power end
+
     outlines.append(f'    }}') ## biport pin end
 
   ## end of biport
@@ -761,6 +844,25 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
             outlines.append(f'          {_ln}')
           outlines.append(f'        }}')
         outlines.append(f'      }}')
+
+      #-- SPEC_when_default: min_pulse_width の default（when 無し、全条件の点ごとの max）
+      if _need_default(set(_mpwh.keys()) | set(_mpwl.keys())):
+        #   ISS-00346: rise（high）と fall（low）の片方にしか無い when があれば止める
+        if _mpwh and _mpwl and set(_mpwh.keys()) != set(_mpwl.keys()):
+          print(f"[ERROR] ISS-00346: min_pulse_width の when が high と low で違う（default を作れない）: cell={targetCell.cell} pin={port}")
+          print(f"[ERROR]   high: {sorted(_mpwh.keys())} / low: {sorted(_mpwl.keys())}")
+          my_exit()
+        outlines.append(f'      timing () {{')
+        outlines.append(f'        timing_type : "min_pulse_width";')
+        for _name, _d in (("rise_constraint", _mpwh), ("fall_constraint", _mpwl)):
+          if not _d:
+            continue
+          _grids = set(g for (_l, g) in _d.values())
+          if len(_grids) != 1:
+            print(f"[ERROR] min_pulse_width の template が when 間で違う（default を作れない）: {_grids}")
+            my_exit()
+          _emit_table(outlines, _name, f'mpw_template_{_grids.pop()}', _lut_max([l for (l, g) in _d.values()]))
+        outlines.append(f'      }}') ## default min_pulse_width end
       
     ##-------------------------------------------------------------------------
     ## check timing/power infomation
@@ -831,6 +933,23 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
 
       outlines.append(f'      }}') ## timing end
 
+    #-- SPEC_when_default: (related_pin, timing_type) ごとに default constraint を 1 つ
+    #   ISS-00121: aux (dummy) は lut["setup_hold"] が空なので除く
+    _key = lambda x: (x.lib_related_pin, x.timing_type)
+    for (target_relport,timing_type),group in groupby(sorted(h_list_in_c, key=_key), key=_key):
+      group_list = [h for h in group if h.lut["setup_hold"]]
+      if not group_list or not _need_default(h.timing_when for h in group_list):
+        continue
+      _check_edges(group_list, "constraint", f"cell={targetCell.cell} pin={port} related_pin={target_relport} timing_type={timing_type}")
+      outlines.append(f'      timing () {{')
+      outlines.append(f'        related_pin : "{targetCell.replace_by_portmap(target_relport)}";')
+      outlines.append(f'        timing_type : "{timing_type}";')
+      for d in sorted(set(h.direction_in_lib["constraint"] for h in group_list)):
+        hs = [h for h in group_list if h.direction_in_lib["constraint"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d, t.kind + "_template_" + t.grid, _lut_max([h.lut["setup_hold"] for h in hs]))
+      outlines.append(f'      }}') ## default timing end
+
     ##-------------------------------------------------------------------------
     ## energy(passive)
     sorted_harnessList=sorted(h_list_in_p, key=lambda x: (x.lib_related_pin, x.timing_type, x.timing_when))
@@ -878,6 +997,21 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
 
       outlines.append(f'      }}') ## port end
 
+    #-- SPEC_when_default: passive の default internal_power（(related_pin, timing_type) ごと）
+    _key = lambda x: (x.lib_related_pin, x.timing_type)
+    for (target_relport,timing_type),group in groupby(sorted(h_list_in_p, key=_key), key=_key):
+      group_list = list(group)
+      if not _need_default(h.timing_when for h in group_list):
+        continue
+      outlines.append(f'      internal_power () {{')
+      if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
+        outlines.append(_power_level_line(targetCell, port, quote=False))
+      for d in sorted(set(h.direction_in_lib["passive_power"] for h in group_list)):
+        hs = [h for h in group_list if h.direction_in_lib["passive_power"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d, f'{t.kind}_energy_template_{t.grid}', _lut_max([h.lut["eintl"] for h in hs]))
+      outlines.append(f'      }}') ## default internal_power end
+
     ##-------------------------------------------------------------------------
     ## power_tin (input pin internal_power, output stable state)
     ## Use passive_power (input direction) for fall_power/rise_power table name,
@@ -910,6 +1044,17 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
         outlines.append(f'        }}')
 
       outlines.append(f'      }}') ## power_tin internal_power end
+
+    #-- SPEC_when_default: power_tin（入力ピン）の default internal_power
+    if _need_default(h.timing_when for h in h_list_in_pt):
+      outlines.append(f'      internal_power () {{')
+      if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
+        outlines.append(_power_level_line(targetCell, port))
+      for d in sorted(set(h.direction_in_lib["passive_power"] for h in h_list_in_pt)):
+        hs = [h for h in h_list_in_pt if h.direction_in_lib["passive_power"] == d]
+        t  = hs[0].template
+        _emit_table(outlines, d, f'{t.kind}_energy_template_{t.grid}', _lut_max([h.lut["eintl"] for h in hs]))
+      outlines.append(f'      }}') ## default internal_power end
 
     outlines.append(f'    }}') ## in pin end
 
@@ -1019,15 +1164,26 @@ def exportVerilog(targetLib:Mls, targetCell:Mlc):
     outlines.append(f'');
     outlines.append(f'specify');
     
-    for expectationdict in targetLib.logic_dict[targetCell.logic]["expect"]:
-      if expectationdict.specify != "":
-        when   =targetCell.replace_by_portmap(expectationdict.tmg_when)
-    
-        flag_ifnone=False
-        if expectationdict.specify.endswith(";;"):
-          flag_ifnone=True;
-            
-        specify=targetCell.replace_by_portmap(expectationdict.specify.replace(";;",";"))
+    #-- SPEC_when_default §5: ifnone は自動で出す（";;" 終端は廃止。付いていても無視）。
+    #   module path ごとに、if 付きの行があり、同じ path の条件無しの行が無ければ、
+    #   最後の if の直後に ifnone を 1 本出す。timing check（$setup 等）は ifnone を書けないので対象外。
+    _sp_items = []
+    for _e in targetLib.logic_dict[targetCell.logic]["expect"]:
+      if _e.specify != "":
+        _sp = targetCell.replace_by_portmap(_e.specify.replace(";;",";"))
+        _sp_items.append((targetCell.replace_by_portmap(_e.tmg_when), _sp))
+    _last_if = {}
+    _uncond  = set()
+    for _i, (_w, _sp) in enumerate(_sp_items):
+      if _sp.lstrip().startswith("$"):
+        continue
+      if _w != "":
+        _last_if[_sp] = _i
+      else:
+        _uncond.add(_sp)
+
+    for _i, (when, specify) in enumerate(_sp_items):
+        flag_ifnone = (_last_if.get(specify) == _i) and (specify not in _uncond)
 
         # ISS-00147: timing check($setup/$hold/...)は if 前置不可。条件は第1イベント引数に &&& で付与する。
         #            module path は if 前置が合法なので従来どおり。

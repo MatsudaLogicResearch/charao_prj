@@ -4,6 +4,32 @@
 
 ---
 
+## [Unreleased]（feature/2.0.0）
+
+### when / default を自動で出す（`docs/SPEC_when_default.md`）
+
+when 付きの group があれば、`.lib` の default（when 無し）と `.v` の `ifnone` を**対で自動出力**する。
+
+- default の値は**全条件の点ごとの max**（表ごと）。leakage は全条件の max
+- 対象：出力ピンの timing / internal_power、入力ピンの constraint / passive / power_tin、
+  inout ピンの power_tin、min_pulse_width、leakage
+- `.v` の `ifnone` は module path ごとに最後の `if` の直後へ 1 本。timing check には出さない
+- ISS-00346：timing の default を作る前に、when 間で edge 構成（rise / fall）が同じかを検査し、
+  違えばエラーで止める（片 edge だけの when があると STA でパスが消えるため）
+- `MyExpectCell` の `timing_default` / `power_default` と specify の `;;` 終端は**廃止**
+  （受け付けるが無視し、警告を 1 回出す）。組み込みの `mylogic_*.py` からは削除した
+- ⚠ 以前の手書き `;;` には同じ path に 2 本 `ifnone` が出る箇所などがあり、**`.v` の出力が変わる**
+
+### そのほか（2026-12-16）
+
+- ISS-00348：公開リポジトリから内部 IP を除き、接続先を環境変数 `GRPC_IP` にした
+- ISS-00349：`debug_run.sh` を lrPymRPC 0.5.0 の `--REQ_PIP` 方式へ移行
+- ISS-00350：`en_US.UTF-8` が無い環境では C ロケールで日付を出す
+- ISS-00351：失敗時に `debug_run.sh` が非 0 で終わるようにした
+- ISS-00352：廃止された `--REPO_URL` を `--REQ_PIP` に置き換え、E2E を skip（2.0 対応は ISS-00353）
+
+---
+
 ## [2.0.0.a23] 2026-09-18
 
 **`_maxstep` を固定値にして ISS-00234（const / removal 系の `Timestep too small`）を解決**し、
