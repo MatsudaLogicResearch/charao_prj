@@ -472,22 +472,26 @@ _charao_run() {
 #   1h06m 走った末に成果物ゼロだったが、 集計は「0 failures」と表示された。
 _run_summary() {
   local name="$1" log="$2" lib="$3" rc="${4:-0}"
-  local n t cells
+  local n t e cells
   n=$(grep -c "Failed to launch spice" "$log" 2>/dev/null || true)
   t=$(grep -c "Traceback (most recent call last)" "$log" 2>/dev/null || true)
+  #--- ISS-00355: charao の my_exit() 等が出す "[ERROR]" 行も数える
+  #    （lrPymRPC はサーバ側ジョブの rc を返さないので、ログで判定するしかない）
+  e=$(grep -c "\[ERROR\]" "$log" 2>/dev/null || true)
   [ -z "$n" ] && n=0
   [ -z "$t" ] && t=0
+  [ -z "$e" ] && e=0
   if [ -f "$lib" ]; then
     cells=$(grep -c "^  cell (" "$lib" 2>/dev/null || echo 0)
   else
     cells="-"
   fi
-  printf "  %-20s : %s failures / %s traceback / .lib %s cells / rc=%s\n" "$name" "$n" "$t" "$cells" "$rc"
+  printf "  %-20s : %s failures / %s traceback / %s error / .lib %s cells / rc=%s\n" "$name" "$n" "$t" "$e" "$cells" "$rc"
   if [ ! -f "$lib" ]; then
     echo "  [WARN] .lib が生成されていない: $lib" >&2
     echo "         （通信断・charao の異常終了の可能性。 log の Traceback を確認すること）" >&2
   fi
-  if [ "$n" -gt 0 ] || [ "$t" -gt 0 ] || [ ! -f "$lib" ] || [ "$rc" -ne 0 ]; then
+  if [ "$n" -gt 0 ] || [ "$t" -gt 0 ] || [ "$e" -gt 0 ] || [ ! -f "$lib" ] || [ "$rc" -ne 0 ]; then
     return 1
   fi
   return 0

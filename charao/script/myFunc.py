@@ -24,8 +24,10 @@ from pathlib import Path
 def my_exit():
   frame = inspect.currentframe().f_back
   path = Path(frame.f_code.co_filename).name
-  print("file:"+path +" in:"+frame.f_code.co_name+", line:"+str(frame.f_lineno))
-  sys.exit()
+  #--- ISS-00355: エラーで止めるので非 0 で終わる（以前は sys.exit() で rc=0 だった）。
+  #    debug_run.sh の _run_summary は "[ERROR]" 行を数えて NG にする。
+  print("[ERROR] my_exit: file:"+path +" in:"+frame.f_code.co_name+", line:"+str(frame.f_lineno))
+  sys.exit(1)
 
 def startup():
   print("  ")
