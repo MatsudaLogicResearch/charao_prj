@@ -34,7 +34,7 @@
 // [Info] The order of "ports_dict" is same as the order of pin-list in the spice file.
 
 {
-"spice_path":"./sample_src/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/spice",
+"spice_path":"/opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/spice",
 
 "cell_info": [
 

@@ -14,7 +14,7 @@
 **   ため 1 セクションにまとめる。 分割の機構は 2026-07-31 に mos / rc の 2 分割で
 **   動作確認済み（inv_1=["mos"] / nand2_1=["mos","rc"] とも参照値と完全一致）。
 .lib mos
-.inc '../../../../sample_src/gf180mcuC/libs.tech/ngspice/design.ngspice'
-.lib '../../../../sample_src/gf180mcuC/libs.tech/ngspice/sm141064.ngspice' typical
-.lib '../../../../sample_src/gf180mcuC/libs.tech/ngspice/sm141064.ngspice' diode_typical
+.inc '/opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.tech/ngspice/design.ngspice'
+.lib '/opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.tech/ngspice/sm141064.ngspice' typical
+.lib '/opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.tech/ngspice/sm141064.ngspice' diode_typical
 .endl mos

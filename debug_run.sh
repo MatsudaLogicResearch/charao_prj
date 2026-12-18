@@ -204,24 +204,27 @@ _setup_args() {
   #                   （非公開リポジトリ向け。lrPya_prj と同じ方式）
   #    実行マシンは EXEC_MACHINE（local / server）で別途決める。
   CHARAO_CMD="python3 -m charao.script.charao"
+  #--- 2026-12-16: PDK（モデル・セルの netlist）は sample_target から /opt/pdk/... を直接読む。
+  #    サーバの /opt/pdk に同じ版があるので、${SRC_DIR}（sample_src）は転送しない。
+  #    ※ ORIG_LIB（compare 用の orig .lib）と OSU035 はまだ ${SRC_DIR} を使う（sample_src 廃止の課題で対応）
   _make_req_pip
   case "${EXEC_SCRIPT_}" in
     local_repo)
       # 手元のソースを丸ごと送る。 charao 自体は pip install しない
-      SOURCE_ARG="--SOURCE ${SRC_DIR} ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} charao pip_req"
+      SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} charao pip_req"
       # ISS-00172: std_primitives.v はファイル名で指定（--SOURCE_INCLUDE は後方一致）。
       #            ".v" にすると PDK 同梱の *.v（約 2MB）まで巻き込むため。
       SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v req_pip.txt"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} charao pip_req"
       ;;
     git+pip)
-      SOURCE_ARG="--SOURCE ${SRC_DIR} ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} pip_req"
+      SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} pip_req"
       SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py std_primitives.v req_pip.txt"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} pip_req"
       ;;
     git+clone)
       # clone 済みの dir を送り、 サーバ側でそれを pip install する（lrPya 方式）
-      SOURCE_ARG="--SOURCE ${SRC_DIR} ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} ${PIP_CLONE_DIR} pip_req"
+      SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} ${PIP_CLONE_DIR} pip_req"
       SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 .toml std_primitives.v req_pip.txt"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} ${PIP_CLONE_DIR#./} pip_req"
       ;;
@@ -237,6 +240,7 @@ _setup_args() {
   # env override: RESULT_ITEMS で --RESULT の回収対象を上書き（未指定時は rslt work。例: RESULT_ITEMS="rslt" で work 除外）
   RESULT_ARG="--RESULT ${RESULT_ITEMS:-rslt work}"
 }
+
 
 #--- ISS-00196(a): clean は **RUN_NAME 単位**で消す。
 #    以前は `rm -rf run* *.log*` の全消しで、 2026-08-04 に 8/2 の 7h53m 回帰・

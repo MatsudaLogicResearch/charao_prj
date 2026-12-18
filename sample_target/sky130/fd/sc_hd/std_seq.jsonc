@@ -8,7 +8,7 @@
 //   既存の charao logic でそのまま通るセルのみを登録
 //   ports_dict は subckt のピン順どおり（chk_ports が挿入順で厳密照合するため）
 {
-"spice_path":"./sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice",
+"spice_path":"/opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice",
 
 "cell_info": [
   {"template_kgn":[["leakage","0x0","d000"],["const","7x7","d000"],["delay","7x7","d0p154"],["power_tout","7x7","d0p154"],["power_tin","7x0","d000"],["passive","7x0","d000"],["mpw","3x0","d000"]],
