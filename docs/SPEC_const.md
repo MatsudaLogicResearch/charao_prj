@@ -134,6 +134,15 @@ FF/LAT 共通（jp2 の is_lat 分岐で吸収）。
 - hold：`seg_start = tsweep_for_clk4_at(t_in0) − 0.5*(t_in0−t_init3) − tslew_clk` → `seg_end = tsweep_for_clk4_at(t_in1 + 2*tslew_clk)`（fail 領域まで掃引）
 - **保持型（is_lat）hold の clamp**：`seg_start = max(seg_start, tsweep_for_clk4_at(t_init3 + 2ns))`。 clk_init pulse を持つセル（ICG）は VIN の capture 遷移が `_t_init3` 固定アンカーのため、 clamp なしでは judge 窓に正当な取り込み遷移が入り初手 FAIL で探索不能になる
 - tsim_end は毎反復 `max(t_clk5, t_in1, t_rel1) + 3ns` に短縮（autostop 不成立ケースの擬似ハング防止、 hold の D 戻りは max に含めて保護）
+- **境界の探し方（段階的に刻みを細かくする直線走査）**：二分探索ではない。
+  1. pass 側の `seg_start` から fail 側の `seg_end` へ、一定の刻みで `_t_clk4` を順に動かして sim し、
+     判定が fail になった時点で走査をやめる。直前の pass 点を境界の候補とする
+  2. 刻みを細かくし、候補の少し pass 側（新しい刻みの 2 つ分）から、元の刻み 1 つ分先までを走査し直す
+  3. 刻みが下限に達するまで 2 を繰り返し、最後の pass 点の値を出力する
+  - 刻みの初期値・縮小率・下限は `config_lib.jsonc` で与える
+  - removal（`runSpiceRemovalSingle`）、LAT の hold/removal（`runSpiceLatHoldSingle`）、
+    min_pulse_width も同じ方式（判定だけが違う）
+  - sim の本数は「段数 × 1 段あたりの走査点数」で決まり、seq セルの testbench の大半を占める
 
 ### 4.1 初版設計（ISS-00133）の擬似コード（参考。 現行実装は §4.0/§4.2 のとおり）
 
