@@ -19,10 +19,15 @@
 | **spice sim** | 全条件を sim する（等価な状態は畳む） |
 | **`.lib` timing / internal_power** | 条件ごとの表（`when` 付き）をすべて書く ＋ **default（`when` 無し）を 1 つ** |
 | **`.lib` leakage_power** | 条件ごとの値をすべて書く ＋ **default を 1 つ** |
+| **`.lib` power_tin（入力ピンの internal_power）** | 出力が変わらない状態は `when` 付きで書かない。**default を 1 つだけ**書く（値は全状態の max） |
 | **`.v` specify** | 条件ごとの `if (...)` をすべて書く ＋ **`ifnone` を 1 本** |
 
 `.lib` の default、SDF の `CONDELSE`、`.v` の `ifnone` は、同じ 1 本の arc を 3 つの形式で書いたもの。
 `.v` specify の遅延値 `(0,0)` は仮の値で、実際の遅延は SDF で入る。
+
+出力が変わらない状態では、`when` 付きの表を書いても STA の結果は変わらない
+（どの状態でも同じ「出力が変わらない遷移」の電力になるため）。sim はするが、
+`.lib` には default の材料としてだけ使う（§5 `tmg_when_default`）。
 
 ## 3. default の値
 
@@ -53,6 +58,17 @@ index の各点で全条件の値の max を取る。leakage は全条件の値�
 - **timing check（`$setup` / `$hold` 等）には `.v` の `ifnone` を出さない**。Verilog の `ifnone` は
   module path にしか書けず、条件無しの check を足すと条件付きの check と二重に違反が出るため
   （2026-12-16 ダーマツ判断）。`.lib` の constraint には default を出す
+- **`MyExpectCell` の条件は 2 種類**（ISS-00340、2026-12-18 ダーマツ判断）
+
+  | キーワード | 使う measure | `.lib` | `.v` specify |
+  |---|---|---|---|
+  | `tmg_when` | delay / power_tout / leakage | `when` 付きの表 ＋ default | `if (...)` ＋ `ifnone` |
+  | `tmg_when_default` | power_tin のみ | `when` は書かない。default（全状態の max）の材料だけ | 書かない（`ifnone` が受け持つ） |
+
+  - 1 行に両方を書くとエラーで止める。`tmg_when_default` を power_tin 以外に使ってもエラー
+  - group が `tmg_when_default` だけのときは、条件無しの表を 1 つ出す
+- **`.md` には power_tin を状態ごとに出す**（`### INPUT PIN ENERGY`）。
+  When 欄は `default (<状態>)` と書き、`.lib` の default がどの値の max かを追えるようにする
 
 ## 6. 実装（`charao/script/myExportLib.py`）
 
@@ -85,8 +101,11 @@ index の各点で全条件の値の max を取る。leakage は全条件の値�
 1. `when` 付きの block は、変更前の run と全点が同じ
 2. default の各点が、`when` 値の点ごとの max と一致する
 3. `when` 付きの group で default が無いものが 0 件
+4. 入力ピンの power_tin に `when` 付きの block が 0 件
+5. 入力ピンの power_tin の default が、`.md` INPUT PIN ENERGY の状態ごとの値の max と一致する
 
 ## 8. 関連
 
 - `SPEC_specify.md`：`.v` specify の書式（§6 `ifnone`、§7 `.lib` との対応）
+- `SPEC_logic_gen.md`：expect の自動生成（`tmg_when_default` を作る側）
 - `charao/script/myExportLib.py`：`.lib` の default block、`.v` の `ifnone` を生成する箇所

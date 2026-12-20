@@ -437,6 +437,35 @@ def exportHarness2doc(targetCell, harnessList: list[Mcar]):
       outlines.append(f'')
 
     ##-------------------------------------------------
+    ## ISS-00340: power_tin（出力が変わらない状態で入力ピンだけが動くときの energy）。
+    ##   tmg_when_default の行は .lib に when として書かない（default の max にだけ使う）ので、
+    ##   When 欄を "default (<状態>)" と書き、状態ごとの値を .md で確かめられるようにする。
+    h_list = [h for h in harnessList if (h.template_kind in ["power_tin"])]
+    sorted_h=sorted(h_list, key=lambda x: (x.lib_target_pin, x.timing_when, x.direction_in_lib["passive_power"]))
+
+    if sorted_h:
+      outlines.append(f'### INPUT PIN ENERGY')
+      outlines.append(f'| Input Pin | When | Input Pin Slew({targetLib.time_unit}) | Energy({targetLib.energy_unit})|')
+      outlines.append(f'|----|----|----|----|')
+
+      for g in sorted_h:
+        index1_pos=len(g.template.index_1)//2
+        index1_val=g.template.index_1[index1_pos]
+
+        in_dir="LH" if g.direction_in_lib["passive_power"]=="rise_power" else "HL"
+        in_pin=f'{targetCell.replace_by_portmap(g.lib_target_pin)}({in_dir})'
+        if g.mec.tmg_when_default:
+          when=f'default ({targetCell.replace_by_portmap(g.mec.tmg_when_default)})'
+        else:
+          when="default" if g.timing_when =="" else targetCell.replace_by_portmap(g.timing_when)
+
+        energy = g.dict_list2["eintl"][index1_val][0] / targetLib.energy_mag
+        outlines.append(f'| {in_pin} | {when} | {index1_val} | {f2s_ceil(f=energy, sigdigs=sigdigs)} |')
+
+      #
+      outlines.append(f'')
+
+    ##-------------------------------------------------
     outlines.append(f'### LEAKAGE POWER')
     outlines.append(f'| When | Power({targetLib.leakage_power_unit})|')
     outlines.append(f'|----|----|')

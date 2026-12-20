@@ -251,7 +251,9 @@ class MyConditionsAndResults(BaseModel):
       my_exit()
       
   def set_timing_when(self):
-    self.timing_when = self.mec.tmg_when
+    # ISS-00340: tmg_when_default（power_tin）も状態の識別・グループ分けには使う。.lib に when として書くかは
+    #            myExportLib が mec.tmg_when_default を見て決める（SPEC_when_default §5）
+    self.timing_when = self.mec.tmg_when or self.mec.tmg_when_default
 
   def set_function(self):
     self.function = self.mec.function 

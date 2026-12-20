@@ -46,6 +46,12 @@ def _need_default(whens) -> bool:
   ws = set(whens)
   return any(w != "" for w in ws) and ("" not in ws)
 
+def _has_when_default(h_list) -> bool:
+  """ISS-00340: tmg_when_default（when として書かず default にだけ使う状態）の行があれば True。
+  ただし when 無しの行（条件無しの block）が既にあれば default は重複するので False"""
+  hs = list(h_list)
+  return any(h.mec.tmg_when_default for h in hs) and not any(h.timing_when == "" for h in hs)
+
 def _lut_max(luts:list) -> list:
   """同じ index を持つ LUT（set_lut が作る行リスト）の点ごとの max を同じ書式で返す"""
   luts = [l for l in luts if l]
@@ -739,7 +745,9 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
     ## power_tin (biport internal_power, related_pin omitted = same biport).
     ## Used for bus-keeper / inout cells (e.g. HOLD).
     h_list_bp = [h for h in harnessList if h.template_kind == "power_tin" and h.lib_target_pin == port]
-    sorted_bp = sorted(h_list_bp, key=lambda x: (x.timing_when, x.direction_in_lib["passive_power"]))
+    #   ISS-00340: tmg_when_default の行は when の block を書かない（default の max の材料にだけ使う）
+    sorted_bp = sorted([h for h in h_list_bp if not h.mec.tmg_when_default],
+                       key=lambda x: (x.timing_when, x.direction_in_lib["passive_power"]))
     for timing_when, group in groupby(sorted_bp, key=lambda x: x.timing_when):
       group_list = list(group)
       print(f"  [INFO] group(power_tin biport): target={port}, timing_when={timing_when} -> {len(group_list)}")
@@ -766,7 +774,7 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
       outlines.append(f'      }}') ## power_tin biport internal_power end
 
     #-- SPEC_when_default: power_tin（biport）の default internal_power
-    if _need_default(h.timing_when for h in h_list_bp):
+    if _need_default(h.timing_when for h in h_list_bp) or _has_when_default(h_list_bp):
       outlines.append(f'      internal_power () {{')
       if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
         outlines.append(_power_level_line(targetCell, port))
@@ -1016,7 +1024,9 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
     ## power_tin (input pin internal_power, output stable state)
     ## Use passive_power (input direction) for fall_power/rise_power table name,
     ## since direction_power="stable" when output is stable (arc_oirc[0]=="s").
-    sorted_pt = sorted(h_list_in_pt, key=lambda x: (x.timing_when, x.direction_in_lib["passive_power"]))
+    #   ISS-00340: tmg_when_default の行は when の block を書かない（default の max の材料にだけ使う）
+    sorted_pt = sorted([h for h in h_list_in_pt if not h.mec.tmg_when_default],
+                       key=lambda x: (x.timing_when, x.direction_in_lib["passive_power"]))
     for timing_when, group in groupby(sorted_pt, key=lambda x: x.timing_when):
       group_list = list(group)
       print(f"  [INFO] group(power_tin): target={port}, timing_when={timing_when} -> {len(group_list)}")
@@ -1046,7 +1056,8 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
       outlines.append(f'      }}') ## power_tin internal_power end
 
     #-- SPEC_when_default: power_tin（入力ピン）の default internal_power
-    if _need_default(h.timing_when for h in h_list_in_pt):
+    #   ISS-00340: tmg_when_default の行があれば、when の有無にかかわらず default を出す（全状態の max）
+    if _need_default(h.timing_when for h in h_list_in_pt) or _has_when_default(h_list_in_pt):
       outlines.append(f'      internal_power () {{')
       if targetCell.mls.vdd2_name or targetCell.mls.vddio_name:
         outlines.append(_power_level_line(targetCell, port))

@@ -165,6 +165,12 @@ def main():
       logic_dict[k]=v
       logic_owner[k]="user"   # ISS-00169: user 定義は --mylogic_only user で選択する
 
+  #--(ISS-00340) expect を持たない comb の logic は functions から expect を機械生成する
+  from .mylogic_gen import fill_generated_expect
+  _gen = fill_generated_expect(logic_dict)
+  if _gen:
+    print(f"  [INF]: expect generated from functions: {_gen}")
+
   #--(ISS-00169) --mylogic_only : 指定は短縮名（ex "comb_base"）。 mylogic_<name>.py はここで補完し、 存在を確認する
   script_dir = os.path.dirname(os.path.abspath(__file__))
   for name in args.mylogic_only:

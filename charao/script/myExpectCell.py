@@ -42,7 +42,8 @@ class MyExpectCell:
   meas_type   : str = field(default="", init=False)      ; #internal use only, set by runExpectation in loop
   tmg_sense   : str = "pos"            ; #timing_sense=pos,neg,non
   tmg_when    : str = ""               ; #when condition in .lib/.v (optional)
-  specify     : str = ""               ; #specify code in .v (optional). ifnone は自動出力（";;" 終端は廃止、付いていても無視）
+  tmg_when_default : str = ""          ; #SPEC_when_default §5（ISS-00340）: sim する状態。when としては書かず、default の max の材料にだけ使う（power_tin のみ）
+  specify   : str = ""               ; #specify code in .v (optional). ifnone は自動出力（";;" 終端は廃止、付いていても無視）
   #-- 廃止（SPEC_when_default §5、2026-12-16）。default / ifnone は when 付き group があれば自動で出る。
   #   既存の mylogic_user.py との互換のため受け付けるが、値は使わない（指定があれば警告を 1 回だけ出す）。
   timing_default : bool = False
@@ -56,6 +57,16 @@ class MyExpectCell:
       print("[WARN] timing_default / power_default / specify の \";;\" は廃止された（無視する）。"
             "default と ifnone は when 付きの group があれば自動で出る（docs/SPEC_when_default.md）。")
       _WARNED_DEPRECATED_DEFAULT = True
+
+    ##-- SPEC_when_default §5（ISS-00340）: tmg_when と tmg_when_default は排他。tmg_when_default は power_tin のみ
+    if self.tmg_when_default:
+      from .myFunc import my_exit
+      if self.tmg_when:
+        print(f"[ERROR] tmg_when と tmg_when_default の両方が指定されている（{self.tmg_when} / {self.tmg_when_default}）。")
+        my_exit()
+      if any(m != "power_tin" for m in self.meas_types):
+        print(f"[ERROR] tmg_when_default は power_tin でのみ使える（meas_types={self.meas_types}）。")
+        my_exit()
 
     ##-- generate rval(result value)
     ##   ISS-00101: mondrv_oirc が指定（非空要素あり）なら従来通り。 空なら ival 後半値 + arc_oirc

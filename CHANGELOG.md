@@ -20,6 +20,15 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   （受け付けるが無視し、警告を 1 回出す）。組み込みの `mylogic_*.py` からは削除した
 - ⚠ 以前の手書き `;;` には同じ path に 2 本 `ifnone` が出る箇所などがあり、**`.v` の出力が変わる**
 
+### 組合せ論理の expect を functions から自動で作る（`docs/SPEC_logic_gen.md`、ISS-00340）
+
+- `comb` で `functions` があり `expect` を持たない logic は、expect を機械生成する
+- `when` は側入力をすべて書く（論理に関係しない側入力も省かない）
+- 手書きの MUX2 / MUX4 の表は削除した（生成版と `when` の並び順以外は同じ）
+- 出力が変わらない状態の power_tin は `when` 付きで書かず、default（全状態の max）を 1 つだけ出す。
+  `MyExpectCell` に `tmg_when_default` を追加（`tmg_when` と排他、power_tin のみ）
+- ⚠ 入力ピンの internal_power から `when` 付きの block がなくなるので、**`.lib` の出力が変わる**
+
 ### そのほか（2026-12-16）
 
 - ISS-00348：公開リポジトリから内部 IP を除き、接続先を環境変数 `GRPC_IP` にした

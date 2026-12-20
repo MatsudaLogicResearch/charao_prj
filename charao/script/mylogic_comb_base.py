@@ -848,54 +848,20 @@ def get_logic_dict():
     #   ports_dict example: {"A":"i0","B":"i1","S0":"i2","Y":"o0",...}
     "MUX2":{"logic_type":"comb",
             "functions":{"o0":"(i0&!i2)|(i1&i2)"},  #--- o0 = (i2)? i1 : i0
-            "expect":
-            [#--- ISS-00106: MUX2 の I0→Z / I1→Z arc を I1 / I0 別 when で 2 分割（orig 互換、 冗長 arc 追加）
-             # I0→Z (S=0), I1=0
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i2&!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i2&!i1", specify="(i0 => o0) = (0,0);"),
-             # I0→Z (S=0), I1=1
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i2&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i0"], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i2&i1", specify="(i0 => o0) = (0,0);"),
-
-             # I1→Z (S=1), I0=0
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i2&!i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i2&!i0", specify="(i1 => o0) = (0,0);"),
-             # I1→Z (S=1), I0=1
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="i2&i0", specify=""),
-             MyExpectCell(pin_tr=["o0","i1"], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="i2&i0", specify="(i1 => o0) = (0,0);"),
-
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["r","","r",""],tmg_when="!i0&i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["delay","power_tout"],tmg_sense="pos",arc_oirc=["f","","f",""],tmg_when="!i0&i1", specify="(i2 => o0) = (0,0);"),
-
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["f","","r",""],tmg_when="i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["o0","i2"], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["delay","power_tout"],tmg_sense="neg",arc_oirc=["r","","f",""],tmg_when="i0&!i1", specify="(i2 => o0) = (0,0);"),
-             #--- power_tin (input pin internal_power, output stable state)
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["0"],"i":["1","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["0","1","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i1",""], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["i1",""], pin_oirc=["o0","","i1",""],ival={"o":["0"],"i":["0","1","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["i1",""], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["i1",""], pin_oirc=["o0","","i1",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="i0&!i2", specify=""),
-             MyExpectCell(pin_tr=["i2",""], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","r",""],tmg_when="!i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i2",""], pin_oirc=["o0","","i2",""],ival={"o":["0"],"i":["0","0","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["0","","f",""],tmg_when="!i0&!i1", specify=""),
-             MyExpectCell(pin_tr=["i2",""], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","0"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","r",""],tmg_when="i0&i1", specify=""),
-             MyExpectCell(pin_tr=["i2",""], pin_oirc=["o0","","i2",""],ival={"o":["1"],"i":["1","1","1"]},meas_types=["power_tin"],tmg_sense="non",arc_oirc=["1","","f",""],tmg_when="i0&i1", specify=""),
-             #--- leakage
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&!i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["0","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","0",""],tmg_when="!i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["0","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","0",""],tmg_when="!i0&i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","0","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&!i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","0","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&!i1&i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","0"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&!i2", specify=""),
-             MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["u"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["1","","1",""],tmg_when="i0&i1&i2", specify=""),
-            ]
+            #--- ISS-00340: expect は functions から自動生成（mylogic_gen.py）。手書きの表は 2026-12-18 に削除
     },
 
     #---------------------------------------------------------------------------------------
-    # XOR3: 3-input XOR (o0 = i0 ^ i1 ^ i2).
+    # MUX2I: 2-to-1 inverting multiplexer (o0 = !((i2)? i1 : i0)). ISS-00340（sky130 mux2i）
+    #   Pin mapping: o0 = Y, i0 = A0, i1 = A1, i2 = S
+    #   ports_dict example: {"A0":"i0","A1":"i1","S":"i2","Y":"o0",...}
+    "MUX2I":{"logic_type":"comb",
+            "functions":{"o0":"!((i0&!i2)|(i1&i2))"},
+            #--- ISS-00340: expect は functions から自動生成（mylogic_gen.py）
+    },
+
+    #---------------------------------------------------------------------------------------
+    # XOR3:3-input XOR (o0 = i0 ^ i1 ^ i2).
     #   Pin mapping: o0 = Y, i0 = A, i1 = B, i2 = C
     #   ports_dict example: {"A":"i0","B":"i1","C":"i2","Y":"o0",...}
     "XOR3":{"logic_type":"comb",
