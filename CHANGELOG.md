@@ -34,7 +34,14 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - AO / OA（18）、AOI / OAI の追加（8）、入力に反転が付く AND / OR / NAND / NOR（16）と AO / OA（8）、
   `MAJ3`・`ADDF_NCI`・`ADDF_NCO`。いずれも `functions` だけで定義し、expect は自動生成
 - 名前と入力番号の付け方は `docs/SPEC_logic_gen.md` §7
-- sky130 の `std_comb.jsonc` への登録はまだ
+- sky130 の `std_comb.jsonc` への登録は次の節
+
+### sky130：組合せ回路 162 セルを登録し、template を実測で決め直す（ISS-00358）
+
+- `sample_target/sky130/fd/sc_hd/std_comb.jsonc` に 162 セルを追加（`ports_dict` は subckt のピン順、`area` は orig の値）
+- 3.scan〜5.build（`docs/SPEC_make_templates.md`）を全セルで流し直し、delay / power_tout の template を 24 → 25 グループにした
+  （3 巡で 338/338 arc が収束）
+- ⚠ 既存のセルも template 名が 1〜3% 変わる（例 `d0p31` → `d0p315`、`d0p621` → `d0p629`）ので、**`.lib` の index_2 が変わる**
 
 ### debug_run.sh：`MYLOGIC_USER` で mylogic_user を指定する
 
