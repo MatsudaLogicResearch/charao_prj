@@ -32,6 +32,7 @@
 #
 #   CELLS="short1 short2..."  # unset -> no --cells_only (all cells)
 #   MYLOGIC="comb_base seq_lat"# unset -> no --mylogic_only (all modules). mylogic_<name>.py の <name> を指定（ISS-00169）
+#   MYLOGIC_USER="tmp/x.py"   # unset -> no --mylogic_user。1 ファイルのみ、プロジェクト内の相対パス（自動検出はしない）
 #   INDEX1="0 9"              # unset -> no --template_index1_only (all idx1)
 #   INDEX2="0 9"              # unset -> no --template_index2_only (all idx2)
 #   COMPARE_INTERPOLATE=0|1   # default: 1 (--interpolate on)
@@ -187,14 +188,22 @@ _setup_args() {
   DEBUG_STOP_OPT=""
   [ -n "${DEBUG_STOP}" ] && DEBUG_STOP_OPT="--debug_stop ${DEBUG_STOP}"   # ISS-00118 debug: stop after N sp
 
-  # mylogic_user.py をプロジェクトルート直下から自動検出（v0.9.14 以降は通常不要）
+  #--- 2026-12-21: mylogic_user は MYLOGIC_USER=<プロジェクト内の相対パス> で明示する（1 ファイルのみ）。
+  #    直下の mylogic_user.py を自動で使うのは廃止（紛らわしいため）。デバッグ用
   MYLOGIC_USER_OPT=""
   MYLOGIC_USER_SOURCE=""
   MYLOGIC_USER_MATCH=""
-  if [ -f "mylogic_user.py" ]; then
-    MYLOGIC_USER_OPT="--mylogic_user mylogic_user.py"
-    MYLOGIC_USER_SOURCE="mylogic_user.py"
-    MYLOGIC_USER_MATCH="mylogic_user"
+  if [ -n "${MYLOGIC_USER:-}" ]; then
+    case "${MYLOGIC_USER}" in
+      *" "*)   echo "[ERR] MYLOGIC_USER は 1 ファイルだけ指定すること: ${MYLOGIC_USER}" >&2; exit 1 ;;
+      /*|*..*) echo "[ERR] MYLOGIC_USER はプロジェクト内の相対パスで指定すること: ${MYLOGIC_USER}" >&2; exit 1 ;;
+    esac
+    [ -f "${MYLOGIC_USER}" ] || { echo "[ERR] MYLOGIC_USER のファイルが無い: ${MYLOGIC_USER}" >&2; exit 1; }
+    MYLOGIC_USER_OPT="--mylogic_user ${MYLOGIC_USER}"
+    MYLOGIC_USER_SOURCE="${MYLOGIC_USER}"
+    MYLOGIC_USER_MATCH="${MYLOGIC_USER#./}"
+  elif [ -f "mylogic_user.py" ]; then
+    echo "[WARN] 直下の mylogic_user.py は使わない。使うなら MYLOGIC_USER=mylogic_user.py を指定すること" >&2
   fi
 
   #--- ISS-00196: EXEC_SCRIPT で「使う charao の出所」を決める（旧 MODE を廃止）。
@@ -838,6 +847,7 @@ Env vars (all optional):
   --- sim の絞り込み ---
   CELLS="short1 short2..."  (unset = all cells; no --cells_only)
   MYLOGIC="comb_base ..."   (unset = all modules; no --mylogic_only)
+  MYLOGIC_USER="tmp/x.py"  (unset = no --mylogic_user。1 ファイルのみ。直下の mylogic_user.py も自動では使わない)
   INDEX1="0 9"              (unset = all idx1;   no --template_index1_only)
   INDEX2="0 9"              (unset = all idx2;   no --template_index2_only)
   MEAS_ONLY="delay ..."     (unset = all measures)

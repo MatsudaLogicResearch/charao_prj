@@ -29,6 +29,11 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   `MyExpectCell` に `tmg_when_default` を追加（`tmg_when` と排他、power_tin のみ）
 - ⚠ 入力ピンの internal_power から `when` 付きの block がなくなるので、**`.lib` の出力が変わる**
 
+### debug_run.sh：`MYLOGIC_USER` で mylogic_user を指定する
+
+- 直下の `mylogic_user.py` を自動で使うのをやめた。使うときは `MYLOGIC_USER=<プロジェクト内の相対パス>`（1 ファイル）
+- ⚠ 直下に `mylogic_user.py` を置いて使っていた場合は、`MYLOGIC_USER=mylogic_user.py` の指定が要る
+
 ### そのほか（2026-12-16）
 
 - ISS-00348：公開リポジトリから内部 IP を除き、接続先を環境変数 `GRPC_IP` にした
