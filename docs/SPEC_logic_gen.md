@@ -52,3 +52,27 @@
 
 - `SPEC_when_default.md`：`tmg_when` / `tmg_when_default` の出力仕様
 - `SPEC_ival.md`、`SPEC_pin_oirc.md`：`MyExpectCell` の各欄
+
+## 7. logic 名と入力番号の付け方（ISS-00358、2026-12-21）
+
+PDK のセル名は logic 名に使わない。PDK のピンとのつなぎは `std_*.jsonc` の `ports_dict` で行う。
+
+| 種類 | 名前 | 例（sky130 のセル → logic） |
+|---|---|---|
+| 反転しない AND-OR / OR-AND | `AO` / `OA` ＋ 各群の入力数 | `a21o` → `AO21`、`o2111a` → `OA2111` |
+| 反転する AND-OR / OR-AND | `AOI` / `OAI` ＋ 各群の入力数（既存と同じ） | `a311oi` → `AOI311` |
+| 入力に反転が付く | 末尾に、反転する入力の数だけ `B` | `and4bb` → `AND4BB`、`a21boi` → `AOI21B`、`a2bb2o` → `AO2BB2` |
+| 多数決 | `MAJ3` | `maj3` |
+| 全加算器の変種 | `ADDF_` ＋ 反転しているもの | `fahcin` → `ADDF_NCI`、`fahcon` → `ADDF_NCO` |
+
+入力番号（`i<n>`）の並べ方：
+
+- **AND / OR / NAND / NOR 系**：反転する入力を先頭（`i0`, `i1`）に置く。
+  PDK によって反転ピンの位置が違う（sky130 の `and2b` は 1 本目の `A_N`、`or2b` は 2 本目の `B_N`）が、
+  `ports_dict` で合わせる（例 `or2b`：`{"A":"i1","B_N":"i0",...}`）
+- **AO / OA / AOI / OAI 系**：A 群 → B 群 → C 群 → D 群の順（`AOI21` 等と同じ）。反転する群の入力に `!` を付ける
+- **全加算器**：`ADDF` と同じ（`i0`=A、`i1`=B、`i2`=CI ／ `o0`=SUM、`o1`=COUT）
+
+確認（2026-12-21）：sky130 の組合せ回路 162 セルについて、`ports_dict` を通した真理値表を orig `.lib` の
+`function` と全入力で突き合わせて一致。`a21o_1` / `or2b_1` / `fahcin_1` を部分 grid で sim し、
+失敗 0、`.lib` の `function` / `timing_sense` と `.v` の `if` / `ifnone` が論理どおり。

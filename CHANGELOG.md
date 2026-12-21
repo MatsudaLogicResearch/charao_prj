@@ -29,6 +29,13 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   `MyExpectCell` に `tmg_when_default` を追加（`tmg_when` と排他、power_tin のみ）
 - ⚠ 入力ピンの internal_power から `when` 付きの block がなくなるので、**`.lib` の出力が変わる**
 
+### sky130 組合せ回路用の logic 53 種を追加（ISS-00358）
+
+- AO / OA（18）、AOI / OAI の追加（8）、入力に反転が付く AND / OR / NAND / NOR（16）と AO / OA（8）、
+  `MAJ3`・`ADDF_NCI`・`ADDF_NCO`。いずれも `functions` だけで定義し、expect は自動生成
+- 名前と入力番号の付け方は `docs/SPEC_logic_gen.md` §7
+- sky130 の `std_comb.jsonc` への登録はまだ
+
 ### debug_run.sh：`MYLOGIC_USER` で mylogic_user を指定する
 
 - 直下の `mylogic_user.py` を自動で使うのをやめた。使うときは `MYLOGIC_USER=<プロジェクト内の相対パス>`（1 ファイル）

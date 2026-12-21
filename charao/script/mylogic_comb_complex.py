@@ -2858,4 +2858,70 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""], ival={"o":["u","u"],"i":["1","1","1"]}, meas_types=["leakage"], tmg_sense="non", arc_oirc=["1","","1",""], tmg_when="i0&i1&i2", specify=""),
             ]
     },
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: AO（反転しない AND-OR。sky130 の a21o / a2111o 等）
+    #   入力は A 群 → B 群 → C 群 → D 群の順（AOI21 等と同じ）
+    #   ports_dict example: a21o {"A1":"i0","A2":"i1","B1":"i2","X":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "AO21"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|i2"}},
+    "AO211"   :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|i2|i3"}},
+    "AO2111"  :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|i2|i3|i4"}},
+    "AO22"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|(i2&i3)"}},
+    "AO221"   :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|(i2&i3)|i4"}},
+    "AO31"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1&i2)|i3"}},
+    "AO311"   :{"logic_type":"comb", "functions":{"o0": "(i0&i1&i2)|i3|i4"}},
+    "AO32"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1&i2)|(i3&i4)"}},
+    "AO41"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1&i2&i3)|i4"}},
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: OA（反転しない OR-AND。sky130 の o21a / o2111a 等）
+    #   入力は A 群 → B 群 → C 群 → D 群の順（OAI21 等と同じ）
+    #   ports_dict example: o21a {"A1":"i0","A2":"i1","B1":"i2","X":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "OA21"    :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&i2"}},
+    "OA211"   :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&i2&i3"}},
+    "OA2111"  :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&i2&i3&i4"}},
+    "OA22"    :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&(i2|i3)"}},
+    "OA221"   :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&(i2|i3)&i4"}},
+    "OA31"    :{"logic_type":"comb", "functions":{"o0": "(i0|i1|i2)&i3"}},
+    "OA311"   :{"logic_type":"comb", "functions":{"o0": "(i0|i1|i2)&i3&i4"}},
+    "OA32"    :{"logic_type":"comb", "functions":{"o0": "(i0|i1|i2)&(i3|i4)"}},
+    "OA41"    :{"logic_type":"comb", "functions":{"o0": "(i0|i1|i2|i3)&i4"}},
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: AOI / OAI の追加（sky130 の a31oi / a2111oi / o311ai 等）
+    #   ports_dict example: a31oi {"A1":"i0","A2":"i1","A3":"i2","B1":"i3","Y":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "AOI2111" :{"logic_type":"comb", "functions":{"o0": "!((i0&i1)|i2|i3|i4)"}},
+    "AOI31"   :{"logic_type":"comb", "functions":{"o0": "!((i0&i1&i2)|i3)"}},
+    "AOI311"  :{"logic_type":"comb", "functions":{"o0": "!((i0&i1&i2)|i3|i4)"}},
+    "AOI32"   :{"logic_type":"comb", "functions":{"o0": "!((i0&i1&i2)|(i3&i4))"}},
+    "AOI41"   :{"logic_type":"comb", "functions":{"o0": "!((i0&i1&i2&i3)|i4)"}},
+    "OAI2111" :{"logic_type":"comb", "functions":{"o0": "!((i0|i1)&i2&i3&i4)"}},
+    "OAI311"  :{"logic_type":"comb", "functions":{"o0": "!((i0|i1|i2)&i3&i4)"}},
+    "OAI41"   :{"logic_type":"comb", "functions":{"o0": "!((i0|i1|i2|i3)&i4)"}},
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: 入力に反転が付く AO / OA（sky130 の a21bo / a2bb2oi / o21ba / o2bb2ai 等）
+    #   群の順はそのままで、反転する群の入力に ! を付ける。名前の B は反転する入力の数
+    #   ports_dict example: a21bo {"A1":"i0","A2":"i1","B1_N":"i2","X":"o0",...} / a2bb2o {"A1_N":"i0","A2_N":"i1","B1":"i2","B2":"i3","X":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "AO21B"   :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|!i2"}},
+    "AOI21B"  :{"logic_type":"comb", "functions":{"o0": "!((i0&i1)|!i2)"}},
+    "AO2BB2"  :{"logic_type":"comb", "functions":{"o0": "(!i0&!i1)|(i2&i3)"}},
+    "AOI2BB2" :{"logic_type":"comb", "functions":{"o0": "!((!i0&!i1)|(i2&i3))"}},
+    "OA21B"   :{"logic_type":"comb", "functions":{"o0": "(i0|i1)&!i2"}},
+    "OAI21B"  :{"logic_type":"comb", "functions":{"o0": "!((i0|i1)&!i2)"}},
+    "OA2BB2"  :{"logic_type":"comb", "functions":{"o0": "(!i0|!i1)&(i2|i3)"}},
+    "OAI2BB2" :{"logic_type":"comb", "functions":{"o0": "!((!i0|!i1)&(i2|i3))"}},
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: 多数決と全加算器の変種（sky130 の maj3 / fahcin / fahcon）
+    #   ADDF_NCI はキャリー入力が反転、ADDF_NCO はキャリー出力が反転。並びは ADDF と同じ（i0=A, i1=B, i2=CI / o0=SUM, o1=COUT）
+    #   ports_dict example: maj3 {"A":"i0","B":"i1","C":"i2","X":"o0",...} / fahcin {"A":"i0","B":"i1","CIN":"i2","COUT":"o1","SUM":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "MAJ3"    :{"logic_type":"comb", "functions":{"o0": "(i0&i1)|(i0&i2)|(i1&i2)"}},
+    "ADDF_NCI":{"logic_type":"comb", "functions":{"o0": "i0^i1^!i2", "o1": "(i0&i1)|(i0&!i2)|(i1&!i2)"}},
+    "ADDF_NCO":{"logic_type":"comb", "functions":{"o0": "i0^i1^i2",  "o1": "!((i0&i1)|(i0&i2)|(i1&i2))"}},
   }

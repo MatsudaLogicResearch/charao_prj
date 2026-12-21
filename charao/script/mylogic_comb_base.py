@@ -981,4 +981,26 @@ def get_logic_dict():
               MyExpectCell(pin_tr=["i0",""], pin_oirc=["o0","","i0",""],ival={"o":["d"],"i":["1","1","1"]},meas_types=["leakage"],tmg_sense="non",arc_oirc=["0","","1",""],tmg_when="i0&i1&i2", specify=""),
              ]
     },
+
+    #---------------------------------------------------------------------------------------
+    # ISS-00358: 入力に反転が付く AND / OR / NAND / NOR（sky130 の and2b / nand4bb / nor3b / or4bb 等）
+    #   反転する入力を先頭（i0, i1）に置く。PDK 側で反転ピンの位置が違っても ports_dict で合わせる
+    #   ports_dict example: or2b {"A":"i1","B_N":"i0","X":"o0",...} / and4bb {"A_N":"i0","B_N":"i1","C":"i2","D":"i3","X":"o0",...}
+    #   expect は functions から自動生成（mylogic_gen.py）
+    "AND2B"   :{"logic_type":"comb", "functions":{"o0": "!i0&i1"}},
+    "AND3B"   :{"logic_type":"comb", "functions":{"o0": "!i0&i1&i2"}},
+    "AND4B"   :{"logic_type":"comb", "functions":{"o0": "!i0&i1&i2&i3"}},
+    "AND4BB"  :{"logic_type":"comb", "functions":{"o0": "!i0&!i1&i2&i3"}},
+    "NAND2B"  :{"logic_type":"comb", "functions":{"o0": "!(!i0&i1)"}},
+    "NAND3B"  :{"logic_type":"comb", "functions":{"o0": "!(!i0&i1&i2)"}},
+    "NAND4B"  :{"logic_type":"comb", "functions":{"o0": "!(!i0&i1&i2&i3)"}},
+    "NAND4BB" :{"logic_type":"comb", "functions":{"o0": "!(!i0&!i1&i2&i3)"}},
+    "NOR2B"   :{"logic_type":"comb", "functions":{"o0": "!(!i0|i1)"}},
+    "NOR3B"   :{"logic_type":"comb", "functions":{"o0": "!(!i0|i1|i2)"}},
+    "NOR4B"   :{"logic_type":"comb", "functions":{"o0": "!(!i0|i1|i2|i3)"}},
+    "NOR4BB"  :{"logic_type":"comb", "functions":{"o0": "!(!i0|!i1|i2|i3)"}},
+    "OR2B"    :{"logic_type":"comb", "functions":{"o0": "!i0|i1"}},
+    "OR3B"    :{"logic_type":"comb", "functions":{"o0": "!i0|i1|i2"}},
+    "OR4B"    :{"logic_type":"comb", "functions":{"o0": "!i0|i1|i2|i3"}},
+    "OR4BB"   :{"logic_type":"comb", "functions":{"o0": "!i0|!i1|i2|i3"}},
   }
