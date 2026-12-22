@@ -229,7 +229,7 @@ class MyConditionsAndResults(BaseModel):
     if self.mec.meas_type in ["min_pulse_width_low","min_pulse_width_high","passive"]:
       self.timing_type = "no_type"
     elif self.mec.meas_type.startswith("delay"):
-      self.timing_type = "combinational"
+      self.timing_type = self.mec.tmg_type or "combinational"   # ISS-00357: 片 edge の arc は tmg_type で明示
     elif self.mec.meas_type.startswith("power"):
       self.timing_type = "power"
     elif self.mec.meas_type.startswith("three_state_enable"):

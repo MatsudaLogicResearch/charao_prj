@@ -548,7 +548,7 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
       size=len(group_list)
       print(f"  [INFO] group(delay): target={port}, relport={target_relport}, timing_type={timing_type}, timing_when={timing_when} -> {size}")
 
-      size_exp=1 if timing_type in ["clear","preset"] else 2
+      size_exp=1 if timing_type in ["clear","preset","combinational_rise","combinational_fall"] else 2
       if (size != size_exp): ## pair of fall/rise
         print(f"Error: len(group) is not {size_exp}(={size}) @{timing_type}")
         my_exit()
@@ -603,6 +603,10 @@ def exportHarness(targetCell:Mls, harnessList:list[Mcar]):
     _key = lambda x: (x.lib_related_pin, x.timing_type, x.timing_sense)
     for (target_relport,timing_type,timing_sense),group in groupby(sorted(h_list_t, key=_key), key=_key):
       group_list = list(group)
+      #-- ISS-00357: 片 edge の arc（combinational_rise / combinational_fall）は default を作らない
+      #   （orig も when 付きの 1 本だけ。default は combinational の側が持つ）
+      if timing_type in ("combinational_rise", "combinational_fall"):
+        continue
       if not _need_default(h.timing_when for h in group_list):
         continue
       _check_edges(group_list, "prop", f"cell={targetCell.cell} pin={port} related_pin={target_relport} timing_type={timing_type} timing_sense={timing_sense}")

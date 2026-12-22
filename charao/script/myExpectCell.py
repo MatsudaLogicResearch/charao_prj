@@ -43,6 +43,7 @@ class MyExpectCell:
   tmg_sense   : str = "pos"            ; #timing_sense=pos,neg,non
   tmg_when    : str = ""               ; #when condition in .lib/.v (optional)
   tmg_when_default : str = ""          ; #SPEC_when_default §5（ISS-00340）: sim する状態。when としては書かず、default の max の材料にだけ使う（power_tin のみ）
+  tmg_type    : str = ""               ; #ISS-00357: delay の timing_type を明示する（"" = 自動で combinational）。片 edge の arc（combinational_rise / combinational_fall）用
   specify   : str = ""               ; #specify code in .v (optional). ifnone は自動出力（";;" 終端は廃止、付いていても無視）
   #-- 廃止（SPEC_when_default §5、2026-12-16）。default / ifnone は when 付き group があれば自動で出る。
   #   既存の mylogic_user.py との互換のため受け付けるが、値は使わない（指定があれば警告を 1 回だけ出す）。
@@ -66,6 +67,21 @@ class MyExpectCell:
         my_exit()
       if any(m != "power_tin" for m in self.meas_types):
         print(f"[ERROR] tmg_when_default は power_tin でのみ使える（meas_types={self.meas_types}）。")
+        my_exit()
+
+    ##-- ISS-00357: tmg_type は delay の片 edge の arc 専用。edge が arc_oirc[0] と合っていること
+    if self.tmg_type:
+      from .myFunc import my_exit
+      _edge = {"combinational_rise":"r", "combinational_fall":"f"}
+      if self.tmg_type not in _edge:
+        print(f"[ERROR] tmg_type は combinational_rise / combinational_fall のみ（{self.tmg_type}）。")
+        my_exit()
+      if not any(m.startswith("delay") for m in self.meas_types):
+        print(f"[ERROR] tmg_type は delay を含む entry でのみ使える（meas_types={self.meas_types}）。")
+        my_exit()
+      _a0 = self.arc_oirc[0] if self.arc_oirc else ""
+      if _a0 != _edge[self.tmg_type]:
+        print(f"[ERROR] tmg_type={self.tmg_type} と arc_oirc[0]={_a0} が合わない。")
         my_exit()
 
     ##-- generate rval(result value)
