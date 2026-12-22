@@ -1526,6 +1526,9 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
         print(f"  [INFO] ISS-00220: nodeset 未取得のため従来動作で継続 ({_nsf})")
 
     prop_min=1.0
+    #-- ISS-00364: FF の判定の基準 d0（掃引の最初の点の CLK->Q）と劣化の割合
+    d0            = None
+    degrade_ratio = h.mls.const_degrade_ratio
 
     segstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
 
@@ -1566,7 +1569,22 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
             break
           elif (_held_o in ("1","f")) and (threshold_high > rslt["vlt_min"]):
             break
+        elif not is_lat:
+          #- ISS-00364: FF は CLK 50% -> Q 50% の劣化で判定する（orig・市販ツールと同じ考え方）。
+          #  基準 d0 = 掃引の最初の点（data を CLK から十分離した pass 側）の judge_dly。
+          #  fail = judge_dly > d0 x (1 + const_degrade_ratio)。 絶対値の上限は持たない。
+          #  ISS-00227(A) の TRIG 10%/90%・running-min・絶対値上限は、 閾値を ns で持ったための
+          #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 FF では使わない。
+          #  judge_dly が取れない点（既定値 1 秒）は d0 x (1+ratio) を必ず超えるので fail になる。
+          prop_last = float(rslt["judge_dly"])
+          if d0 is None:
+            if not (0.0 < prop_last < 1.0):   #-- 1.0 = 未取得の既定値
+              raise RuntimeError(f"[ERROR] ISS-00364: 基準の CLK->Q が取れません: {spicefo}")
+            d0 = prop_last
+          if prop_last > d0 * (1.0 + degrade_ratio):
+            break
         else:
+          #- ISS-00364: この分岐は LAT / ICG の setup / recovery だけ。 判定の基準は ISS-00364 の 2・3 で見直す。
           #- degradation 判定。 ISS-00218(A): FF/LAT とも judge_dly に一本化した。
           #   旧実装は FF で prop_clk_out（CLK→Q）を流用していたが、 これは .lib の
           #   rising_edge/falling_edge の値そのものなので TRIG 閾値を動かせない。

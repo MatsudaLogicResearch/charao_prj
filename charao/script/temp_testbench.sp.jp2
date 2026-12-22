@@ -378,8 +378,9 @@ VCLK VCLK 0 PWL({_tslew_min + _t_ofs} {_vss_vclk}
   {%- else %}
 *** ISS-00133 judge_dly setup FF: TRIG VCLK(CLK) -> TARG VOUT(Q)
 *** ISS-00218(A): TRIG は遷移の開始側（judge_vth_oirc）。 TARG は 50%（prop_vth_oirc）。
+*** ISS-00364: FF は CLK 50% -> Q 50%（.lib の clock->Q と同じ）。 TRIG を開始側に置く ISS-00218(A) は FF では廃止。
 .MEASURE TRAN judge_dly
-+ TRIG v(VCLK) VAL={{param.judge_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
++ TRIG v(VCLK) VAL={{param.prop_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
 + TARG v({{param.vout_judge_path}}) VAL={{param.prop_vth_oirc[0]}} {{param.arc_oirc4measure[0]}}=1 TD={_t_clk3 - 1*_tslew_min}
   {%- endif %}
 
@@ -400,8 +401,9 @@ VCLK VCLK 0 PWL({_tslew_min + _t_ofs} {_vss_vclk}
 ***            判定量を judge_dly に一本化するため追加（従来は prop_clk_out を流用していたが、
 ***            prop_clk_out は .lib の rising_edge/falling_edge の値そのものなので TRIG を動かせない）。
 ***            TRIG/TARG 型の MEASURE は MAX/MIN と違い autostop を殺さない。
+*** ISS-00364: FF は CLK 50% -> Q 50%（.lib の clock->Q と同じ）。 TRIG を開始側に置く ISS-00218(A) は FF では廃止。
 .MEASURE TRAN judge_dly
-+ TRIG v(VCLK) VAL={{param.judge_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
++ TRIG v(VCLK) VAL={{param.prop_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
 + TARG v({{param.vout_judge_path}}) VAL={{param.prop_vth_oirc[0]}} {{param.arc_oirc4measure[0]}}=1 TD={_t_clk3 - 1*_tslew_min}
   {%- endif %}
 
@@ -419,8 +421,9 @@ VCLK VCLK 0 PWL({_tslew_min + _t_ofs} {_vss_vclk}
   {%- else %}
 *** ISS-00133 judge_dly recovery FF: TRIG VCLK(CLK) -> TARG VOUT(Q)
 *** ISS-00218(A): TRIG は遷移の開始側（judge_vth_oirc）。 TARG は 50%（prop_vth_oirc）。
+*** ISS-00364: FF は CLK 50% -> Q 50%（.lib の clock->Q と同じ）。 TRIG を開始側に置く ISS-00218(A) は FF では廃止。
 .MEASURE TRAN judge_dly
-+ TRIG v(VCLK) VAL={{param.judge_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
++ TRIG v(VCLK) VAL={{param.prop_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
 + TARG v({{param.vout_judge_path}}) VAL={{param.prop_vth_oirc[0]}} {{param.arc_oirc4measure[0]}}=1 TD={_t_clk3 - 1*_tslew_min}
   {%- endif %}
 

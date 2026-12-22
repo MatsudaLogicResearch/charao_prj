@@ -106,6 +106,8 @@ class MyLibrarySetting(BaseModel):
   logic_threshold_low         : float = 0.2  ;#
   logic_high_to_low_threshold : float = 0.5  ;#
   logic_low_to_high_threshold : float = 0.5  ;#
+  #--- ISS-00364: 下の const_judge_threshold_* と sim_time_const_threshold(_ratio) は LAT / ICG 専用。
+  #   FF は CLK 50% -> Q 50% と const_degrade_ratio で判定する。 LAT / ICG は ISS-00364 の 2・3 で見直す。
   #--- ISS-00218(A): const 判定量 judge_dly の TRIG 側閾値（入力信号＝制約ピン / CLK 側）。
   #   TARG（出力）は従来どおり logic_*_to_*_threshold（50%）。 .lib に出る値・ヘッダ宣言には一切影響しない。
   #   遷移の「開始側」に置く（rise=0.1 / fall=0.9）。 50% 基準では nominal に
@@ -124,6 +126,10 @@ class MyLibrarySetting(BaseModel):
   #     制約値が小さく（STA 上は楽観側に）出る。 判定量が judge_dly なので、 閾値も同じ量の
   #     スケールに紐づける。
   sim_time_const_threshold_ratio : float = 0.0
+  #--- ISS-00364: FF の const（setup / hold / recovery）の判定に使う劣化の割合。
+  #   基準 d0 = 十分離したとき（掃引の最初の点）の CLK 50% -> Q 50%。
+  #   CLK->Q が d0 x (1 + 本係数) を超えたら fail。 orig・市販ツールと同じ考え方。
+  const_degrade_ratio : float = 0.03
   #--- ISS-00218(B): min_pulse_width 掃引の劣化判定に使う閾値 [ns]。
   #   従来は sim_time_const_threshold を const（setup/hold/recovery）と共用していたが、
   #   const 側に比例項（sim_time_const_threshold_ratio）を入れたことで、 同じキーが
