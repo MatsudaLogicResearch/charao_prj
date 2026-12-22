@@ -106,8 +106,9 @@ class MyLibrarySetting(BaseModel):
   logic_threshold_low         : float = 0.2  ;#
   logic_high_to_low_threshold : float = 0.5  ;#
   logic_low_to_high_threshold : float = 0.5  ;#
-  #--- ISS-00364: 下の const_judge_threshold_* と sim_time_const_threshold(_ratio) は LAT / ICG 専用。
-  #   FF は CLK 50% -> Q 50% と const_degrade_ratio で判定する。 LAT / ICG は ISS-00364 の 2・3 で見直す。
+  #--- ISS-00364: 下の const_judge_threshold_rise/fall と sim_time_const_threshold(_ratio) は**廃止**。
+  #   古い config を読めるように定義だけ残す（extra="forbid" のため）。 値はどこでも使わない。
+  #   const は FF / LAT / ICG とも threshold 50% と const_degrade_ratio で判定する。
   #--- ISS-00218(A): const 判定量 judge_dly の TRIG 側閾値（入力信号＝制約ピン / CLK 側）。
   #   TARG（出力）は従来どおり logic_*_to_*_threshold（50%）。 .lib に出る値・ヘッダ宣言には一切影響しない。
   #   遷移の「開始側」に置く（rise=0.1 / fall=0.9）。 50% 基準では nominal に
@@ -126,10 +127,16 @@ class MyLibrarySetting(BaseModel):
   #     制約値が小さく（STA 上は楽観側に）出る。 判定量が judge_dly なので、 閾値も同じ量の
   #     スケールに紐づける。
   sim_time_const_threshold_ratio : float = 0.0
-  #--- ISS-00364: FF の const（setup / hold / recovery）の判定に使う劣化の割合。
-  #   基準 d0 = 十分離したとき（掃引の最初の点）の CLK 50% -> Q 50%。
-  #   CLK->Q が d0 x (1 + 本係数) を超えたら fail。 orig・市販ツールと同じ考え方。
+  #--- ISS-00364: const（FF / LAT / ICG の setup / hold / recovery）の判定に使う劣化の割合。
+  #   FF は CLK->Q、 LAT / ICG は 制約信号->出力。 LAT / ICG の hold は電圧判定で、 本係数は使わない。
+  #   threshold は 50%。 基準 d0 = 十分離したとき（掃引の最初の点）の判定用遅延。
+  #   判定用遅延が d0 + 許容量（|d0| x 本係数 を _low / _high に収めたもの）を超えたら fail。
   const_degrade_ratio : float = 0.03
+  #--- ISS-00364: const の許容量（|d0| x const_degrade_ratio）の下限・上限 [ns]。
+  #   下限：latch / ICG で D->Q が 0 近くになっても、許容量が sim の揺れより小さくならないようにする。
+  #   上限：d0 が大きいときに許容量が広がりすぎないようにする。
+  sim_time_const_threshold_low  : float = 0.010
+  sim_time_const_threshold_high : float = 1.0
   #--- ISS-00218(B): min_pulse_width 掃引の劣化判定に使う閾値 [ns]。
   #   従来は sim_time_const_threshold を const（setup/hold/recovery）と共用していたが、
   #   const 側に比例項（sim_time_const_threshold_ratio）を入れたことで、 同じキーが
@@ -223,7 +230,7 @@ class MyLibrarySetting(BaseModel):
   sim_segment_timestep_start : float = 1.0
   sim_segment_timestep_ratio : float = 0.1
   sim_segment_timestep_min   : float = 0.001
-  sim_time_const_threshold   : float = 0.001
+  sim_time_const_threshold   : float = 0.001   #-- ISS-00364 で廃止（古い config を読めるよう残す。値は使わない）
   sim_time_end_extent        : int   = 10    ;#
   sim_tsim_end4hold          : float = 50.0
   sim_pullres_std_enable     : float = 100000   # std cell driver (~kΩ) override level
@@ -243,8 +250,6 @@ class MyLibrarySetting(BaseModel):
   logic_threshold_low_voltage         : float = 1.0
   logic_high_to_low_threshold_voltage : float = 2.5
   logic_low_to_high_threshold_voltage : float = 2.5
-  const_judge_threshold_rise_voltage  : float = 0.5   #-- ISS-00218(A)
-  const_judge_threshold_fall_voltage  : float = 4.5   #-- ISS-00218(A)
   energy_meas_low_threshold_voltage   : float = 0.05
   energy_meas_high_threshold_voltage  : float = 4.95
   
@@ -423,10 +428,6 @@ class MyLibrarySetting(BaseModel):
     
     self.logic_high_to_low_threshold_voltage = self.logic_high_to_low_threshold * self.vdd_voltage * self.voltage_mag;
 
-    #-- ISS-00218(A): const 判定（judge_dly）の TRIG 側閾値
-    self.const_judge_threshold_rise_voltage = self.const_judge_threshold_rise * self.vdd_voltage * self.voltage_mag;
-
-    self.const_judge_threshold_fall_voltage = self.const_judge_threshold_fall * self.vdd_voltage * self.voltage_mag;
     
     self.energy_meas_low_threshold_voltage = self.energy_meas_low_threshold * self.vdd_voltage * self.voltage_mag
     

@@ -59,16 +59,21 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - 共用の `pip_req/req_pip.txt` を作るのをやめた（並行実行で上書きしあうため）。既定は `pip_req/req_pip_<EXEC_SCRIPT>.txt` をそのまま使う
 - ⚠ サーバの git+pip で版を固定するときは `CHARAO_TAG` ではなく、`pip_req/_<名前>.txt` を作って `REQ_PIP=` で指定する（`CHARAO_TAG` だけ指定すると止まる）
 
-### const：FF の setup / hold / recovery を CLK 50% → Q 50% の劣化で判定する（ISS-00364）
+### const：setup / hold / recovery を 50% 同士の遅延の変化量 3% で判定する（ISS-00364）
 
-- FF の判定に使う遅延を CLK 50% → Q 50%（`.lib` の clock→Q と同じ）にした。
+- 判定に使う遅延の threshold を 50% にした。FF は CLK 50% → Q 50%（`.lib` の clock→Q と同じ）、
+  LAT / ICG の setup / recovery は制約信号 50% → 出力 50%（ICG は内部ノード）。
   ISS-00227(A) で起点を遷移の開始側（`const_judge_threshold_rise/fall` = 0.1 / 0.9）へ移していたが、
   閾値を ns で持ったための細工で、判定の基準を誤らせていた
-- 基準 d0 は掃引の最初の点（data を CLK から十分離した pass 側）の CLK→Q。
-  CLK→Q が d0 ×（1 + `const_degrade_ratio`）を超えたら fail。絶対値の上限は持たない
-- 新しいキー `const_degrade_ratio`（既定 0.03。基準の CLK→Q に対する変化量で、ISS-00218(B) の 3% を引き継ぐ）
-- `const_judge_threshold_*` と `sim_time_const_threshold` / `_ratio` は LAT / ICG 専用になった（LAT / ICG の判定は今のまま）
-- ⚠ FF の setup / hold / recovery の **`.lib` の値が変わる**
+- 基準 d0 は掃引の最初の点（制約信号を CLK から十分離した pass 側）の判定用遅延。
+  判定用遅延が d0 + 許容量を超えたら fail。許容量は |d0| × `const_degrade_ratio` を
+  `sim_time_const_threshold_low` / `_high` に収めたもの。`abs()` は持たない
+- 新しいキー `const_degrade_ratio`（既定 0.03。基準の遅延に対する変化量で、ISS-00218(B) の 3% を引き継ぐ）
+- 新しいキー `sim_time_const_threshold_low` / `_high`（既定 10 ps / 1 ns）。latch / ICG は data slew が大きいと
+  D→Q が 0 近くになり、3% では許容量が sim の揺れ並みになるため下限を付けた
+- `const_judge_threshold_rise/fall` と `sim_time_const_threshold`（単独）/ `_ratio` は廃止（config に書いてあっても読むだけで使わない）
+- LAT / ICG の hold（電圧判定）は変えていない
+- ⚠ FF の setup / hold / recovery と、LAT / ICG の setup / recovery の **`.lib` の値が変わる**
 
 ### そのほか（2026-12-16）
 

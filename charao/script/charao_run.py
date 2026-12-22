@@ -1412,12 +1412,9 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
     direction  = 1.0 if seg_end >= seg_start else -1.0   # 掃引向き（pass→fail）
 
     ratio      = h.mls.sim_segment_timestep_ratio
-    #-- ISS-00218(B): 劣化量の閾値は「絶対値の上限」と「基準遅延 d0 への比例項」の小さい方。
-    #   threshold_abs は上限（従来の固定値）、 実効値は掃引ループ内で prop_min から算出する。
-    #   ratio=0.0（既定・未指定）なら比例項を無効化し、 従来どおり上限のみで判定する。
-    threshold_abs   = h.mls.sim_time_const_threshold * h.mls.time_mag
-    threshold_ratio = h.mls.sim_time_const_threshold_ratio
-    threshold  = threshold_abs   # 保持型 hold など、 比例項を使わない経路のための既定
+    #-- ISS-00364: 劣化の判定は FF / LAT / ICG とも「d0 + 許容量」（掃引ループ内）。
+    #   許容量 = |d0| x const_degrade_ratio を [sim_time_const_threshold_low, _high] に収めたもの。
+    #   ISS-00218(B) の sim_time_const_threshold（単独の上限）と _ratio は廃止した。
 
     #-- ISS-00153: 保持型 hold（LAT/ICG=seq_lat）は電圧判定（removal と同方式）に使う閾値
     #   is_lat は set_common_value 済の param から取る（logic_type は mls.logic_dict 辞書引きのため）
@@ -1525,10 +1522,12 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
         #-- 取得できなければ従来動作へ落とす（値が静かに狂うより遅いほうがよい）
         print(f"  [INFO] ISS-00220: nodeset 未取得のため従来動作で継続 ({_nsf})")
 
-    prop_min=1.0
-    #-- ISS-00364: FF の判定の基準 d0（掃引の最初の点の CLK->Q）と劣化の割合
+    #-- ISS-00364: 判定の基準 d0（掃引の最初の点の judge_dly）と劣化の割合
     d0            = None
+    allow         = 0.0
     degrade_ratio = h.mls.const_degrade_ratio
+    degrade_low   = h.mls.sim_time_const_threshold_low  * h.mls.time_mag   #-- 許容量の下限 [s]
+    degrade_high  = h.mls.sim_time_const_threshold_high * h.mls.time_mag   #-- 許容量の上限 [s]
 
     segstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
 
@@ -1569,40 +1568,27 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
             break
           elif (_held_o in ("1","f")) and (threshold_high > rslt["vlt_min"]):
             break
-        elif not is_lat:
-          #- ISS-00364: FF は CLK 50% -> Q 50% の劣化で判定する（orig・市販ツールと同じ考え方）。
-          #  基準 d0 = 掃引の最初の点（data を CLK から十分離した pass 側）の judge_dly。
-          #  fail = judge_dly > d0 x (1 + const_degrade_ratio)。 絶対値の上限は持たない。
+        else:
+          #- ISS-00364: 劣化で判定する（orig・市販ツールと同じ考え方）。 threshold は 50%。
+          #  judge_dly は FF が CLK 50% -> Q 50%、 LAT / ICG の setup / recovery が 制約信号 50% -> 出力 50%
+          #  （ICG は vout_infos の内部ノード。 見るノードは ISS-00364 の 3 で見直す）。
+          #  基準 d0 = 掃引の最初の点（制約信号を CLK から十分離した pass 側）の judge_dly。
+          #  fail = judge_dly > d0 + 許容量。
           #  ISS-00227(A) の TRIG 10%/90%・running-min・絶対値上限は、 閾値を ns で持ったための
-          #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 FF では使わない。
-          #  judge_dly が取れない点（既定値 1 秒）は d0 x (1+ratio) を必ず超えるので fail になる。
+          #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 abs() も使わない（ISS-00364 の 6）。
+          #  許容量 = |d0| x ratio を [sim_time_const_threshold_low, _high] に収める。
+          #  下限：latch / ICG は data slew が大きいと D 50% -> Q 50% が 0 近く（負もある）になり、
+          #  3% では許容量が sim の揺れ（約 0.3 ps）並みになるため（run_lat3_dbg で実測）。
+          #  上限：d0 が大きいときに許容量が広がりすぎないようにする。
+          #  judge_dly が取れない点（既定値 1 秒）は d0 + 許容量 を必ず超えるので fail になる。
           prop_last = float(rslt["judge_dly"])
           if d0 is None:
-            if not (0.0 < prop_last < 1.0):   #-- 1.0 = 未取得の既定値
-              raise RuntimeError(f"[ERROR] ISS-00364: 基準の CLK->Q が取れません: {spicefo}")
+            if not (prop_last < 1.0):   #-- 1.0 = 未取得の既定値（d0 は 0 以下もあり得る）
+              raise RuntimeError(f"[ERROR] ISS-00364: 基準の judge_dly（FF は CLK->Q、 LAT は D->Q）が取れません: {spicefo}")
             d0 = prop_last
-          if prop_last > d0 * (1.0 + degrade_ratio):
+            allow = min(max(abs(d0) * degrade_ratio, degrade_low), degrade_high)
+          if prop_last > d0 + allow:
             break
-        else:
-          #- ISS-00364: この分岐は LAT / ICG の setup / recovery だけ。 判定の基準は ISS-00364 の 2・3 で見直す。
-          #- degradation 判定。 ISS-00218(A): FF/LAT とも judge_dly に一本化した。
-          #   旧実装は FF で prop_clk_out（CLK→Q）を流用していたが、 これは .lib の
-          #   rising_edge/falling_edge の値そのものなので TRIG 閾値を動かせない。
-          #   judge_dly は判定専用（.lib 非出力）なので TRIG を遷移開始側に置ける。
-          #   ISS-00221: 透過ラッチでは enable→Q が掃引量そのもの（幾何量）になり、 abs()＋
-          #   running-min の組合せで「戻ると必ず break／進むと絶対に break しない」となって
-          #   絞り込みが壊れる。 judge_dly は制約信号起点なのでこの問題を持たない。
-          #   judge_dly が取得できない点は「掃引が進んで Q が一度も遷移しない＝真の崖」で、
-          #   既定値 1（秒）が必ず prop_min+threshold を超えるため下の判定が fail として break する。
-          prop_last =abs(rslt["judge_dly"])
-          prop_min=min(prop_min, prop_last)
-          #-- ISS-00218(B): 実効閾値 = min(絶対値の上限, d0 × 比例係数)。 d0 は judge_dly の
-          #   running-min（＝判定式の基準そのもの）。 prop_min が既定 1.0 秒のまま（judge_dly を
-          #   一度も取得できていない）ときは比例項が桁違いに大きくなるので上限側が効く。
-          threshold = (min(threshold_abs, prop_min * threshold_ratio)
-                       if threshold_ratio > 0.0 else threshold_abs)
-          if prop_last > prop_min + threshold:
-            break;
 
         tsim_end=rslt["chg_out"] + 10e-9
         tsweep_pass=tsweep
