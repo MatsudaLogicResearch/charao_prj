@@ -595,6 +595,10 @@ def get_logic_dict():
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","1","","r"], tmg_when="i0&!i1", specify=""),
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["1","0"],"b":[],"c":["r"]}
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","1","","f"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);"),
+             #--- delay (CLK fall -> Q fall) + power_tout -- when !E&!TE（ゲート閉。Q は CLK の fall だけに追従する）。ISS-00357
+             #    orig は combinational_fall の 1 本（when !E&!TE）。片 edge なので tmg_type で明示し、default は作らない
+             MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["f","0"],"b":[],"c":["r"]}
+                        ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","0","","f"], tmg_when="!i0&!i1", tmg_type="combinational_fall", specify=""),
              #--- setup E (vs CLK rise、 when なし=orig 一致)。 負エッジ側は latched=0 -> Q 遷移なし = arc[0] stable
              MyExpectCell(pin_tr=["i0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["0","0"],"b":[],"c":["p"]}
                         ,meas_types=["setup_rising"] ,tmg_sense="non",arc_oirc=["r","r","","r"], tmg_when="", specify="$setup(posedge i0, posedge c0, 0, notifier);"),
@@ -684,6 +688,10 @@ def get_logic_dict():
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["f","1","","f"], tmg_when="i0&!i1", specify=""),
              MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["1","0"],"b":[],"c":["f"]}
                          ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","1","","r"], tmg_when="i0&!i1", specify="(c0 => o0) = (0,0);"),
+             #--- delay (CLKN rise -> Q rise) + power_tout -- when !E&!TE（ゲート閉。Q は CLKN の rise だけに追従する）。ISS-00357
+             #    orig は combinational_rise の 1 本（when !E&!TE）。片 edge なので tmg_type で明示し、default は作らない
+             MyExpectCell(pin_tr=["o0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["0"],"i":["f","0"],"b":[],"c":["f"]}
+                        ,meas_types=["delay","power_tout"] ,tmg_sense="pos",arc_oirc=["r","0","","r"], tmg_when="!i0&!i1", tmg_type="combinational_rise", specify=""),
              #--- setup E (vs CLKN fall)。 負エッジ側は latched=0 -> Q=1 のまま = arc[0] stable
              MyExpectCell(pin_tr=["i0","c0"], pin_oirc=["o0","i0","","c0"], ival={"o":["1"],"i":["0","0"],"b":[],"c":["1"]}
                         ,meas_types=["setup_falling"] ,tmg_sense="non",arc_oirc=["r","r","","f"], tmg_when="", specify="$setup(posedge i0, negedge c0, 0, notifier);"),

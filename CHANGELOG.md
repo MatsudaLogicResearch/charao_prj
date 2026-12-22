@@ -29,6 +29,12 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   `MyExpectCell` に `tmg_when_default` を追加（`tmg_when` と排他、power_tin のみ）
 - ⚠ 入力ピンの internal_power から `when` 付きの block がなくなるので、**`.lib` の出力が変わる**
 
+### ICG：ゲートを閉じたときの CLK→Q の片 edge の arc を出す（ISS-00357）
+
+- `MyExpectCell` に `tmg_type` を追加（`combinational_rise` / `combinational_fall`）。delay の片 edge の arc を 1 本で出し、when 無しの default は作らない
+- ICG_PC（gf180 `icgtp`）に `combinational_fall`、ICG_NC（`icgtn`）に `combinational_rise` を when `!E&!TE` で追加（orig と同じ形）
+- ⚠ ICG セルの `.lib` に timing と internal_power の group が 1 つずつ増える
+
 ### sky130 組合せ回路用の logic 53 種を追加（ISS-00358）
 
 - AO / OA（18）、AOI / OAI の追加（8）、入力に反転が付く AND / OR / NAND / NOR（16）と AO / OA（8）、
