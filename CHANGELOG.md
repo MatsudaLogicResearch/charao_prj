@@ -54,6 +54,11 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - 直下の `mylogic_user.py` を自動で使うのをやめた。使うときは `MYLOGIC_USER=<プロジェクト内の相対パス>`（1 ファイル）
 - ⚠ 直下に `mylogic_user.py` を置いて使っていた場合は、`MYLOGIC_USER=mylogic_user.py` の指定が要る
 
+### debug_run.sh：requirements を `REQ_PIP` で指定する（ISS-00362）
+
+- 共用の `pip_req/req_pip.txt` を作るのをやめた（並行実行で上書きしあうため）。既定は `pip_req/req_pip_<EXEC_SCRIPT>.txt` をそのまま使う
+- ⚠ サーバの git+pip で版を固定するときは `CHARAO_TAG` ではなく、`pip_req/_<名前>.txt` を作って `REQ_PIP=` で指定する（`CHARAO_TAG` だけ指定すると止まる）
+
 ### そのほか（2026-12-16）
 
 - ISS-00348：公開リポジトリから内部 IP を除き、接続先を環境変数 `GRPC_IP` にした

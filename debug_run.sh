@@ -15,7 +15,9 @@
 #   EXEC_MACHINE=local|server   # どのマシンで python を回すか（既定 local）
 #   EXEC_SCRIPT=local_repo|git+pip|git+clone
 #                               # どの charao を使うか（既定 git+pip）
-#   CHARAO_TAG=main             # git+pip / git+clone のリビジョン
+#   CHARAO_TAG=main             # git+clone（と手元の git+pip）のリビジョン
+#   REQ_PIP=pip_req/_xxx.txt    # サーバへ渡す requirements（pip_req/ 直下）。未指定はモード別の既定
+#                               # pip_req/req_pip_<EXEC_SCRIPT>.txt。git+pip の版固定はこれで行う（ISS-00362）
 #   GRPC_IP=<server_ip>         # EXEC_MACHINE=server のとき**必須**。lrPymRPC サーバの IP
 #                               # （内部 IP をリポジトリに書かないため環境変数で渡す。ISS-00348）
 #   SERVER_PORT=8766            # lrPymRPC_server の待受ポート（既定 8766）。
@@ -144,28 +146,45 @@ ORIG_LIB="${ORIG_LIB:-${SRC_DIR}/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/
 ORIG_CSV_DIR="${ORIG_CSV_DIR:-tmp/gf180_fd_mcuC7t20240817/tt_025C_5v00}"
 
 #--- ISS-00349: lrPymRPC 0.5.0 で --REPO_URL が廃止されたため requirements 方式へ移行した。
-#    pip_req/req_pip_<EXEC_SCRIPT>.txt をテンプレートとして持ち、変数を埋めて
-#    pip_req/req_pip.txt を生成する。lrPymRPC 0.5.0 は --SOURCE / --RESULT の階層を
-#    保持するので、サーバ側でも pip_req/req_pip.txt として展開される。
+#--- ISS-00362（2026-12-22）: 共用の pip_req/req_pip.txt を作り直すのをやめた
+#    （同じフォルダで並行して流すと上書きしあい、charao なしで動く run が出たため）。
+#    local_repo / git+pip：REQ_PIP=<pip_req/ 直下のファイル> をそのまま渡す。未指定なら
+#      モード別の既定 pip_req/req_pip_<EXEC_SCRIPT>.txt（local_repo＝依存だけ／git+pip＝@main）。
+#      版を固定したいときは pip_req/_<名前>.txt（先頭 _ は git 管理外）を作って REQ_PIP= で指定する。
+#    git+clone：中身（clone 先）が RUN_NAME で変わるので、run ごとの pip_req/_clone_<RUN_NAME>.txt
+#      に書き出す（共用しないので並行しても上書きしない）。
 #
-#    【落とし穴】生成物も --SOURCE 配下に無いと転送されない。--SOURCE / --SOURCE_INCLUDE /
-#    --SOURCE_MATCH の **3 つすべて**に pip_req を含めること。1 つでも漏れると tar に入らず、
-#    サーバ側で "ERR: requirements file not found" になる（client 側では検知できない）。
-#    --SOURCE_INCLUDE は後方一致なので req_pip.txt と書けば生成物だけが入る
-#    （テンプレート req_pip_<mode>.txt は末尾が違うので転送されない）。
-#
-#    【注意】生成先は固定なので、**異なる EXEC_SCRIPT / RUN_NAME の git+clone を
-#    同時に走らせない**こと（後から生成したほうで上書きされる）。
+#    【落とし穴】渡すファイルも --SOURCE 配下に無いと転送されない。--SOURCE / --SOURCE_MATCH に
+#    pip_req、--SOURCE_INCLUDE にそのファイル名（REQ_PIP_INC）を入れること。1 つでも漏れると
+#    tar に入らず、サーバ側で "ERR: requirements file not found" になる（client 側では検知できない）。
 _make_req_pip() {
-  local tmpl="pip_req/req_pip_${EXEC_SCRIPT_}.txt"
-  if [ ! -f "${tmpl}" ]; then
-    echo "ERROR: ${tmpl} not found"; exit 1
+  local f
+  if [ "${EXEC_SCRIPT_}" = "git+clone" ]; then
+    if [ -n "${REQ_PIP:-}" ]; then
+      echo "ERROR: git+clone では REQ_PIP は使えない（clone 先から自動で作る）" >&2; exit 2
+    fi
+    f="pip_req/_clone_${RUN_NAME}.txt"
+    sed -e "s|__PIP_CLONE_DIR__|${PIP_CLONE_DIR}|g" "pip_req/req_pip_git+clone.txt" > "${f}"
+  else
+    if [ "${EXEC_SCRIPT_}" = "git+pip" ] && [ "${EXEC_MACHINE_}" = "server" ] \
+       && [ -z "${REQ_PIP:-}" ] && [ -n "${_CHARAO_TAG_SET}" ]; then
+      echo "ERROR: サーバの git+pip では CHARAO_TAG を使わない（ISS-00362）。" >&2
+      echo "       版を固定するときは pip_req/_<名前>.txt に 'charao @ git+...@<版>' を書き、REQ_PIP= で指定する" >&2
+      exit 2
+    fi
+    f="${REQ_PIP:-pip_req/req_pip_${EXEC_SCRIPT_}.txt}"
+    f="${f#./}"
+    case "${f}" in
+      pip_req/*/*|*..*|/*) echo "ERROR: REQ_PIP は pip_req/ 直下のファイルにする: ${f}" >&2; exit 2 ;;
+      pip_req/*) ;;
+      *) echo "ERROR: REQ_PIP は pip_req/ 直下のファイルにする: ${f}" >&2; exit 2 ;;
+    esac
+    [ -f "${f}" ] || { echo "ERROR: ${f} not found" >&2; exit 1; }
   fi
-  sed -e "s|__CHARAO_TAG__|${CHARAO_TAG}|g" \
-      -e "s|__PIP_CLONE_DIR__|${PIP_CLONE_DIR}|g" "${tmpl}" > pip_req/req_pip.txt
-  REQ_PIP_ARG="--REQ_PIP ./pip_req/req_pip.txt"
-  echo "===== req_pip (${EXEC_SCRIPT_}) ====="
-  grep -v '^[[:space:]]*#' pip_req/req_pip.txt | grep -v '^[[:space:]]*$'
+  REQ_PIP_ARG="--REQ_PIP ./${f}"
+  REQ_PIP_INC="${f#pip_req/}"
+  echo "===== req_pip (${EXEC_SCRIPT_}): ${f} ====="
+  grep -v '^[[:space:]]*#' "${f}" | grep -v '^[[:space:]]*$'
 }
 
 _setup_args() {
@@ -223,18 +242,18 @@ _setup_args() {
       SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} charao pip_req"
       # ISS-00172: std_primitives.v はファイル名で指定（--SOURCE_INCLUDE は後方一致）。
       #            ".v" にすると PDK 同梱の *.v（約 2MB）まで巻き込むため。
-      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v req_pip.txt"
+      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v ${REQ_PIP_INC}"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} charao pip_req"
       ;;
     git+pip)
       SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} pip_req"
-      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py std_primitives.v req_pip.txt"
+      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py std_primitives.v ${REQ_PIP_INC}"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} pip_req"
       ;;
     git+clone)
       # clone 済みの dir を送り、 サーバ側でそれを pip install する（lrPya 方式）
       SOURCE_ARG="--SOURCE ${TARGET_DIR} ${MYLOGIC_USER_SOURCE} ${PIP_CLONE_DIR} pip_req"
-      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 .toml std_primitives.v req_pip.txt"
+      SOURCE_INCLUDE_ARG="--SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 .toml std_primitives.v ${REQ_PIP_INC}"
       SOURCE_MATCH_ARG="--SOURCE_MATCH ${MATCH} ${MYLOGIC_USER_MATCH} ${PIP_CLONE_DIR#./} pip_req"
       ;;
   esac
@@ -321,6 +340,9 @@ PIP_CLONE_DIR="${PIP_CLONE_DIR:-./pip_pkg_${RUN_NAME}}"
 _resolve_exec() {
   EXEC_MACHINE_="${EXEC_MACHINE:-local}"
   EXEC_SCRIPT_="${EXEC_SCRIPT:-git+pip}"
+  #-- ISS-00362: CHARAO_TAG が明示指定されたか（サーバの git+pip では使わない）。
+  #   _resolve_exec は 2 回呼ばれ、2 回目は下で既定 main が入っているので、最初の 1 回だけで決める
+  _CHARAO_TAG_SET="${_CHARAO_TAG_SET-${CHARAO_TAG:+1}}"
   CHARAO_TAG="${CHARAO_TAG:-main}"
   case "$EXEC_MACHINE_" in
     local|server) ;;
@@ -603,7 +625,7 @@ _util_run() {
   esac
   PY_SRC="$src"
   PY_RSLT="$rslt"
-  PY_INC=".lib .v .md .py .csv .toml req_pip.txt"
+  PY_INC=".lib .v .md .py .csv .toml ${REQ_PIP_INC}"
   PY_MATCH="${MATCH} charao rslt merged csv tmp ${PIP_CLONE_DIR#./} pip_req"
   #--- ISS-00198: server 実行では --RUN_NAME を渡す。 渡さないと lrPymRPC の
   #    _source.tar.gz / _result.tar.gz が **カレント固定**になり、 同時実行で奪い合って
@@ -838,7 +860,9 @@ Env vars (all optional):
                                        local_repo = 手元の作業ツリー（未 push の修正を試す）
                                        git+pip    = GitHub から pip install（再現性のある実行）
                                        git+clone  = clone してその dir を pip install（非公開 repo 向け）
-  CHARAO_TAG=main                      git+pip / git+clone のリビジョン（tag / branch）
+  CHARAO_TAG=main                      git+clone（と手元の git+pip）のリビジョン（tag / branch）
+  REQ_PIP=pip_req/_xxx.txt             サーバへ渡す requirements（pip_req/ 直下）。未指定は
+                                       pip_req/req_pip_<EXEC_SCRIPT>.txt。git+pip の版固定はこれで行う
 
   ※ EXEC_MACHINE=local かつ EXEC_SCRIPT=git+* のときは python -I で起動し、
     カレントの ./charao/ ではなく pip 版を使う（-I はカレントを sys.path から外す）。
