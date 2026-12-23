@@ -9,8 +9,8 @@ import re
 import json
 from collections import OrderedDict
 
-SPICE = "sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
-LIB   = "sample_src/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+SPICE = "/opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
+LIB   = "/opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
 PFX   = "sky130_fd_sc_hd__"
 
 # 電源ピン -> logic 名
@@ -181,7 +181,7 @@ def main():
            '//   既存の charao logic でそのまま通るセルのみを登録\n'
            '//   ports_dict は subckt のピン順どおり（chk_ports が挿入順で厳密照合するため）\n'
            '{\n'
-           '"spice_path":"./sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice",\n\n'
+           '"spice_path":"/opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice",\n\n'
            '"cell_info": [\n')
     for path, rows in (("std_comb.jsonc", comb), ("std_seq.jsonc", seq),
                        ("std_physical.jsonc", sorted(phys))):

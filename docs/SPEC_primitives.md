@@ -385,14 +385,14 @@ gf180 / OSU035 のようなリセット優先セルは次のように書く。
 ```bash
 # ① TB 生成
 python3 tools/gen_udp.py --tb-only --tb-out . --raw-path \
-    --raw ".inc sample_src/gf180mcuC/libs.tech/ngspice/design.ngspice" \
-    --raw ".lib sample_src/gf180mcuC/libs.tech/ngspice/sm141064.ngspice typical" \
+    --raw ".inc /opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.tech/ngspice/design.ngspice" \
+    --raw ".lib /opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.tech/ngspice/sm141064.ngspice typical" \
     ... （以下同じ）
 
 # ② リモート実行
-python -m lrPymRPC --SERVER_IP <ip> --SOURCE .spiceinit udp_tb.sp sample_src \
-    --SOURCE_INCLUDE .spice .ngspice .sp .spiceinit udp_tb.sp \
-    --SOURCE_MATCH gf180 udp_tb spiceinit \
+python -m lrPymRPC --SERVER_IP <ip> --SOURCE .spiceinit udp_tb.sp \
+    --SOURCE_INCLUDE .sp .spiceinit udp_tb.sp \
+    --SOURCE_MATCH udp_tb spiceinit \
     --RESULT udp_tb.lis --CMD "ngspice -b -o udp_tb.lis udp_tb.sp"
 
 # ③ 結果から UDP を生成

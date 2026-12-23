@@ -26,7 +26,7 @@ jsonc 探索）。ファイル名の後半は自由なので、`std_comb` / `std
 
 ```jsonc
 {
-"spice_path":"./sample_src/<pdk>/.../spice",
+"spice_path":"/opt/pdk/<pdk>/.../spice",
 
 "cell_info": [
   {"template_kgn":[["leakage","0x0","d000"],["delay","7x7","d000"],

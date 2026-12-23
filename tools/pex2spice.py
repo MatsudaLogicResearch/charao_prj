@@ -20,8 +20,8 @@ Output : 連結した .spice（--out）＋ 整形サマリ（標準出力）
 使用例:
   python3 tools/pex2spice.py \\
     --in  run_kpex_inv16/kpex_out/inv_16_pex.spice \\
-    --ref sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \\
-    --out sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd_pex.spice
+    --ref /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \\
+    --out ./sky130_fd_sc_hd_pex.spice
 
 詳細は docs/HOWTO_kpex.md を参照。
 """

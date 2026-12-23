@@ -210,7 +210,7 @@ SKY130 で対象 arc が 154 → **173** になった（FF 19 セルぶん）。
 （例 `./sample_target/sky130`）が指すモデルが転送対象から漏れる。
 
 ```
---SOURCE sample_src sample_target tmp_3.scan_target charao
+--SOURCE sample_target tmp_3.scan_target charao
 ```
 
 ---
@@ -239,7 +239,7 @@ python -m charao.script.util_make_template4json --stage 1.probe \
 
 python -u -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REQ_PIP ./pip_req/req_pip_local_repo.txt \
-  --SOURCE sample_src sample_target tmp_1.probe_target charao pip_req \
+  --SOURCE sample_target tmp_1.probe_target charao pip_req \
   --SOURCE_INCLUDE .spice .spi .ngspice .sp .jsonc .py .jp2 std_primitives.v req_pip_local_repo.txt \
   --SOURCE_MATCH sky130 charao pip_req --RUN_NAME run_1.probe_target --RESULT rslt \
   --CMD "python3 -m charao.script.charao -f sky130 -v fd -r sc_hd -g std -u 1P80 \

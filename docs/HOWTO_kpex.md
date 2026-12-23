@@ -59,9 +59,9 @@ lrPymRPC 経由でリモート（環境変数 `GRPC_IP` のサーバ）実行す
 ```bash
 python -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REQ_PIP ./pip_req/req_pip_kpex.txt \
-  --SOURCE sample_src pip_req --SOURCE_INCLUDE .gds req_pip_kpex.txt --SOURCE_MATCH sky130_fd_sc_hd pip_req \
+  --SOURCE pip_req --SOURCE_INCLUDE req_pip_kpex.txt --SOURCE_MATCH pip_req \
   --RUN_NAME run_kpex_inv16 --RESULT kpex_out \
-  --CMD "python3 -m klayout_pex --pdk sky130A --gds sample_src/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --cell sky130_fd_sc_hd__inv_16 --2.5D --mode RC --out_dir kpex_out --out_spice kpex_out/inv_16_pex.spice"
+  --CMD "python3 -m klayout_pex --pdk sky130A --gds /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --cell sky130_fd_sc_hd__inv_16 --2.5D --mode RC --out_dir kpex_out --out_spice kpex_out/inv_16_pex.spice"
 ```
 
 ### lrPymRPC 側の引数
@@ -69,9 +69,9 @@ python -m lrPymRPC --SERVER_IP "$GRPC_IP" \
 | 引数 | 値 | 意味 |
 |---|---|---|
 | `--REQ_PIP` | `./pip_req/req_pip_kpex.txt` | リモートで `pip install -r` する requirements（中身は `klayout-pex`）。**`--SOURCE` 配下に置き、転送対象に含める必要がある**（lrPymRPC 0.5.0 で `--REPO_URL` は廃止） |
-| `--SOURCE` | `sample_src pip_req` | 転送するディレクトリ |
-| `--SOURCE_INCLUDE` | `.gds req_pip_kpex.txt` | 転送対象の拡張子・ファイル名（**後方一致**） |
-| `--SOURCE_MATCH` | `sky130_fd_sc_hd pip_req` | パスに含まれる語で絞る。これが無いと sample_src 全体（他 PDK 込み）を送ってしまう。`pip_req` が漏れると requirements が届かない |
+| `--SOURCE` | `pip_req` | 転送するディレクトリ。GDS はサーバの `/opt/pdk` から直接読むので送らない（ISS-00354） |
+| `--SOURCE_INCLUDE` | `req_pip_kpex.txt` | 転送対象の拡張子・ファイル名（**後方一致**） |
+| `--SOURCE_MATCH` | `pip_req` | パスに含まれる語で絞る。`pip_req` が漏れると requirements が届かない |
 | `--RUN_NAME` | `run_kpex_inv16` | 結果の格納先ディレクトリ |
 | `--RESULT` | `kpex_out` | 回収対象。**トップレベル名のみ**（`tmp/xxx` のようなサブパスは迷子になる＝ISS-00197） |
 | `--CMD` | 下記 | リモートで実行するコマンド。先頭は許可コマンド（`python3` 等）でなければならない |
@@ -111,10 +111,10 @@ pip install と GDS 転送のオーバーヘッドなので、**サーバ側で�
 ```bash
 python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" \
   --REQ_PIP ./pip_req/req_pip_kpex.txt \
-  --SOURCE sample_src tools pip_req --SOURCE_INCLUDE .gds .py req_pip_kpex.txt \
-  --SOURCE_MATCH sky130_fd_sc_hd tools pip_req \
+  --SOURCE tools pip_req --SOURCE_INCLUDE .py req_pip_kpex.txt \
+  --SOURCE_MATCH tools pip_req \
   --RUN_NAME run_kpex_all --RESULT kpex_out \
-  --CMD "python3 tools/gds2pex.py --gds sample_src/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --pdk sky130A --prefix sky130_fd_sc_hd__ --out_dir kpex_out --cells inv_1 inv_2 inv_4"
+  --CMD "python3 tools/gds2pex.py --gds /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds --pdk sky130A --prefix sky130_fd_sc_hd__ --out_dir kpex_out --cells inv_1 inv_2 inv_4"
 ```
 
 - **`--SOURCE` に `tools` を、`--SOURCE_INCLUDE` に `.py` を、`--SOURCE_MATCH` に `tools` を足す**こと
@@ -189,8 +189,8 @@ kpex の出力は**そのままでは ngspice / charao に渡せない**（ISS-0
 ```bash
 python3 tools/pex2spice.py \
   --in  run_kpex_inv16/kpex_out/inv_16_pex.spice \
-  --ref sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
-  --out sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd_pex.spice
+  --ref /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
+  --out ./sky130_fd_sc_hd_pex.spice
 ```
 
 | 処理 | 内容 | 対応する症状（6 章） |
@@ -236,9 +236,9 @@ python3 tools/pex2spice.py \
 ```bash
 python3 tools/pex2spice.py \
   --in  run_kpex_inv16/kpex_out/inv_16_pex.spice \
-  --ref sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
+  --ref /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
   --zero_mode merge --reconnect \
-  --out sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd_pexrc.spice
+  --out ./sky130_fd_sc_hd_pexrc.spice
 ```
 
 層 → デバイス種別の対応は**曖昧さの無いネットから学習する**（`VPWR` には pMOS の端子しか無く
@@ -337,14 +337,14 @@ ISS-00203 の時点で気づけなかったのはこのため）。
 **ファイル名は変えず、ルートだけ差し替える**（2026-08-08 ダーマツ判断、ISS-00205）。
 
 ```
-sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice   ← プリレイアウト（PDK 純正）
+/opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice   ← プリレイアウト（PDK 純正）
 <PEX ルート>/sky130_fd_sc_hd.spice                                        ← PEX 版（同名・全セル入り）
 ```
 
 ```bash
 # 4.6 で全セルを 1 本にまとめる（--in は複数指定可）
 python3 tools/pex2spice.py --in kpex_out/*_pex.spice \
-  --ref sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
+  --ref /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice \
   --zero_mode merge --reconnect \
   --out <PEX ルート>/sky130_fd_sc_hd.spice
 

@@ -75,6 +75,18 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - LAT / ICG の hold（電圧判定）は変えていない
 - ⚠ FF の setup / hold / recovery と、LAT / ICG の setup / recovery の **`.lib` の値が変わる**
 
+### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
+
+- `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。
+  CSV の素性（`_provenance.csv`）の `kind` は「`/opt/pdk` 配下なら orig」で判定する
+- docs / tools の例を `/opt/pdk/...` に直した（`HOWTO_kpex.md`、`SPEC_cell_jsonc.md`、`SPEC_make_templates.md`、
+  `SPEC_primitives.md`、`tools/gds2pex.py`、`tools/pex2spice.py`、`tools/gen_sky_jsonc.py`）。
+  lrPymRPC の例では PDK を `--SOURCE` で送らない（サーバの `/opt/pdk` を読む）
+- PEX の整形結果（`pex2spice.py --out`）の例は `./` に出す（PDK の置き場へ書かない）
+- ⚠ OSU035 は未移行（`sample_target/OSU035/**`、`tools/gen_udp.py` は sample_src のまま）
+- ⚠ `/opt/pdk` を読む処理（orig の `lib2csv`、`gen_sky_jsonc.py`、`pex2spice.py --ref`）は、
+  `/opt/pdk` が見えるマシン（lrPymRPC サーバ）で動かす
+
 ### そのほか（2026-12-16）
 
 - ISS-00348：公開リポジトリから内部 IP を除き、接続先を環境変数 `GRPC_IP` にした

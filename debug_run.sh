@@ -39,7 +39,6 @@
 #   INDEX2="0 9"              # unset -> no --template_index2_only (all idx2)
 #   COMPARE_INTERPOLATE=0|1   # default: 1 (--interpolate on)
 #   (INDEX1/INDEX2 とも未設定で全 grid 実行時は --keep_zero_new 自動付与)
-#   SRC_DIR="sample_src"      # default: sample_src (PDK SPICE / lib 等の src 群)
 #   TARGET_DIR="sample_target"# default: sample_target。旧版 sim 比較時は old_target に切替
 #   SPICE_PATH=<dir>          # cell netlist のルート。未指定なら std_*.jsonc の "spice_path"。
 #                             #   **ファイル名は変えず**ルートだけ差し替える（ISS-00205）。
@@ -88,8 +87,8 @@ set -e
 # 全 cmd_* で ${RUN_NAME} を直接参照（RUN_NAME 指定時 ./<name>/rslt、 指定なし ./run/rslt）
 RUN_NAME="${RUN_NAME:-run}"
 
-# SRC_DIR / TARGET_DIR: charao の src / target dir。 旧版 sim 比較は TARGET_DIR=old_target で切替
-SRC_DIR="${SRC_DIR:-sample_src}"
+# TARGET_DIR: charao の target dir。 旧版 sim 比較は TARGET_DIR=old_target で切替
+# （ISS-00354: sample_src / SRC_DIR は廃止。PDK はサーバの /opt/pdk から読む）
 TARGET_DIR="${TARGET_DIR:-sample_target}"
 
 # ---------------------------------------------------------------------------
@@ -142,7 +141,7 @@ _TEMP_STR="C$(printf '%.0f' "${TEMP}")"
 LIB_FILE="${LIB_FILE:-${FAB}${_IP_TYPE}${UV}${VENDOR}${REV}_${CORNER}${_VDD_STR}${_TEMP_STR}_b00.lib}"
 
 # --- orig .lib（比較用）。 orig を持たない PDK では compare 系を使わない ---
-ORIG_LIB="${ORIG_LIB:-${SRC_DIR}/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib}"
+ORIG_LIB="${ORIG_LIB:-/opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib}"
 ORIG_CSV_DIR="${ORIG_CSV_DIR:-tmp/gf180_fd_mcuC7t20240817/tt_025C_5v00}"
 
 #--- ISS-00349: lrPymRPC 0.5.0 で --REPO_URL が廃止されたため requirements 方式へ移行した。
@@ -233,8 +232,8 @@ _setup_args() {
   #    実行マシンは EXEC_MACHINE（local / server）で別途決める。
   CHARAO_CMD="python3 -m charao.script.charao"
   #--- 2026-12-16: PDK（モデル・セルの netlist）は sample_target から /opt/pdk/... を直接読む。
-  #    サーバの /opt/pdk に同じ版があるので、${SRC_DIR}（sample_src）は転送しない。
-  #    ※ ORIG_LIB（compare 用の orig .lib）と OSU035 はまだ ${SRC_DIR} を使う（sample_src 廃止の課題で対応）
+  #    サーバの /opt/pdk に同じ版があるので、PDK は転送しない。
+  #    ※ OSU035 はまだ sample_src を使う（ISS-00354 の残り）
   _make_req_pip
   case "${EXEC_SCRIPT_}" in
     local_repo)
@@ -472,7 +471,7 @@ _charao_run() {
   #    --RUN_NAME が行うので指定しない（従来どおり ./rslt / work を使う）。
   #    ※ work_dir は **work と同じ階層でなければならない**（ISS-00198 で判明）。
   #      charao は work_dir へ chdir してから ngspice を起動するが、 モデルファイル内の
-  #      相対 include（../../../../sample_src/...）が「work_dir は 1 階層」を前提に
+  #      相対 include（OSU035 の ../../../../sample_src/...）が「work_dir は 1 階層」を前提に
   #      書かれており、 <RUN_NAME>/work にすると 1 階層ずれて model が見つからず全滅する。
   #      そのため sim 中は work_<RUN_NAME>（同じ階層）を使い、 完了後に <RUN_NAME>/work へ移す。
   #      result_path は chdir の対象ではないので <RUN_NAME>/rslt を直接指定できる。
@@ -710,12 +709,12 @@ _write_provenance() {
     echo "corner,${CORNER}_${TEMP}C_${VDD}V"
     # ⚠ ORIG_LIB の既定は gf180 固定なので、パス一致では他 PDK の orig を判定できない
     #   （2026-09-17 実測：sky130 の orig を kind=charao と誤記録した）。
-    #   charao の出力は必ず sample_src の外（rslt / merged / back_* 配下）にあるので、
-    #   「sample_src 配下なら orig」で判定する。明示したいときは KIND= で上書きできる。
+    #   charao の出力は必ず /opt/pdk の外（rslt / merged / back_* 配下）にあるので、
+    #   「/opt/pdk 配下なら orig」で判定する（ISS-00354: sample_src から変更）。明示したいときは KIND= で上書きできる。
     local kind="${KIND:-}"
     if [ -z "$kind" ]; then
       case "$lib" in
-        sample_src/*|*/sample_src/*) kind=orig ;;
+        /opt/pdk/*)                   kind=orig ;;
         *)                            kind=charao ;;
       esac
     fi

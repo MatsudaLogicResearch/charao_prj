@@ -88,7 +88,7 @@ def main():
   #    jsonc の "spice_path" は 1 ファイルに 1 つで、PEX 版へ切り替えるには
   #    target ツリーを複製して sed する必要があった（事故りやすい）。
   #    **ファイル名は同じまま**でルートだけ差し替える運用にする（ダーマツ判断）。
-  #      プリレイアウト : ./sample_src/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
+  #      プリレイアウト : /opt/pdk/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice
   #      PEX 版         : <--spice_path>/sky130_fd_sc_hd.spice
   #    未指定（空文字）なら jsonc の値をそのまま使う（--result_path と同じ流儀）。
   parser.add_argument('--spice_path'    ,type=str               , default=""    , help='PATH to cell netlist directory (default: spice_path in each std_*.jsonc). File names are unchanged, so use this to switch e.g. prelayout <-> PEX netlists.')
