@@ -108,6 +108,16 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   判定し、値が 7〜11 ns に飛んだ（ISS-00365）
 - gf180 は `const_tmax` 0.005。sky130 / OSU035 は書かない（従来どおり）
 
+### 観測ノードが無い・電圧判定の measure が取れないときは止める（ISS-00366）
+
+- ngspice の `.lis` に `no such vector`（観測ノードが無い）があれば、`[ERROR] ISS-00366` を出して止める（`exec_spice`）
+- const / removal で、電圧判定の `judge_vlt_max` / `judge_vlt_min` が取れなければ `RuntimeError` で止める
+- 以前は失敗した measure を飛ばして既定値（1）のまま判定し、値が静かに狂っても 0 failures だった。
+  gf180 icgtp_1 の PEX 版は観測ノード `QD` が無く、hold が −12.9 / −15.5 ns になっていた
+- 正常な run では出ない（gf180 の LAT / ICG / FF で `no such vector` 0 件、電圧判定の失敗 0 件）ので、`.lib` の値は変わらない
+- `tools/pex2spice.py --keep_nets QD`：kpex が `n<番号>` に変えた内部ネットを、`--ref` と MOS のつながりで照合して元の名前に戻す
+  （1 つに決まらなければ止める）。gf180 の ICG 6 セルの `QD` に使う
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。

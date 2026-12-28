@@ -630,5 +630,15 @@ class MyLibrarySetting(BaseModel):
         print(f"Failed to launch spice. lis={spicelis}, returncode={e.returncode}")
         my_exit()
 
+      #-- ISS-00366: 観測ノードが無い（no such vector）と measure が黙って失敗し、 既定値で判定が進む
+      #   （PEX 版 icgtp_1 の QD で hold が -12.9 ns 等になり 0 failures だった）。 ノード名の誤りは
+      #   正常な sim では出ないので、 見つけたら止める。
+      if re.search("ngspice", self.simulator) and os.path.exists(spicelis):
+        with open(spicelis, errors="ignore") as f:
+          for line in f:
+            if "no such vector" in line:
+              print(f"[ERROR] ISS-00366: 観測ノードがありません lis={spicelis} : {line.strip()}")
+              my_exit()
+
     #--
     return(spicelis)

@@ -1713,6 +1713,7 @@ def genFileLogic_Const1x(targetHarness:Mcar, spicef:str, param:Mtp) -> dict:
     res_list += ["judge_vlt_max", "judge_vlt_min"]
     res.update({"judge_vlt_max":1, "judge_vlt_min":1})
 
+  _got=set()   # ISS-00366: 取れた measure
   with open(spicelis,'r') as f:
     
     for inline in f:
@@ -1725,7 +1726,14 @@ def genFileLogic_Const1x(targetHarness:Mcar, spicef:str, param:Mtp) -> dict:
         if((re.search(key, inline, re.IGNORECASE))and not (re.search("failed",inline)) and not (re.search("Error",inline))):
           sparray = re.split(" +", inline) # separate words with spaces (use re.split)
           res[key]= "{:e}".format(float(sparray[2].strip()))
+          _got.add(key)
           
+  #-- ISS-00366: 電圧判定（judge_vlt_max/min）が取れないと既定値 1 V で判定が進み、 値が静かに狂う。
+  #   正常な sim では必ず取れる（gf180 LAT/ICG/FF の約 1.3 万件で失敗 0）ので、 取れなければ止める。
+  _miss = [k for k in ("judge_vlt_max", "judge_vlt_min") if k in res_list and k not in _got]
+  if _miss:
+    raise RuntimeError(f"[ERROR] ISS-00366: 電圧判定の measure が取れません {_miss}: {spicelis}")
+
   # check spice finish successfully
 
   
@@ -2025,6 +2033,7 @@ def genFileLogic_Removal1x(targetHarness:Mcar, spicef:str, param:Mtp) -> dict:
   res_list=["judge_vlt_max","judge_vlt_min", _dly_key]
   res={"judge_vlt_max":1, "judge_vlt_min":1, _dly_key:1}
   
+  _got=set()   # ISS-00366: 取れた measure
   with open(spicelis,'r') as f:
     
     for inline in f:
@@ -2036,7 +2045,14 @@ def genFileLogic_Removal1x(targetHarness:Mcar, spicef:str, param:Mtp) -> dict:
         if((re.search(key, inline, re.IGNORECASE))and not (re.search("failed",inline)) and not (re.search("Error",inline))):
           sparray = re.split(" +", inline) # separate words with spaces (use re.split)
           res[key]= "{:e}".format(float(sparray[2].strip()))
+          _got.add(key)
           
+  #-- ISS-00366: 電圧判定（judge_vlt_max/min）が取れないと既定値 1 V で判定が進み、 値が静かに狂う。
+  #   正常な sim では必ず取れる（gf180 LAT/ICG/FF の約 1.3 万件で失敗 0）ので、 取れなければ止める。
+  _miss = [k for k in ("judge_vlt_max", "judge_vlt_min") if k in res_list and k not in _got]
+  if _miss:
+    raise RuntimeError(f"[ERROR] ISS-00366: 電圧判定の measure が取れません {_miss}: {spicelis}")
+
   # check spice finish successfully
 
   
