@@ -149,6 +149,7 @@ class Stats:
         self.fallback = []        # --fallback_ref で元定義を複製したセル
         self.cap_moved = []       # (nets, 本数) 容量をメッシュノードへ張り替えた
         self.floating = []        # 容量にしか繋がらないノード（DC パス無し）
+        self.nwell = []           # (cell, [元のネット名]) N ウェルを --nwell_port へ改名したセル
 
 
 def convert_device(line, args, stats):
@@ -181,6 +182,8 @@ def convert_device(line, args, stats):
         param = si / scale
         out_params[out_name] = fmt_len(param) if out_name in ("w", "l") else fmt_plain(param)
 
+    #--- gf180: kpex は cdl 名（nfet_05v0）を出すが、ngspice モデルは nfet_06v0 だけ（--dev_map）
+    model = args.dev_map_dict.get(model, model)
     body = " ".join(["X" + name[1:]] + nodes + [model])
     for key in DEV_PARAM_ORDER:
         if key in out_params:
@@ -288,9 +291,77 @@ def merge_zero_nodes(lines, stats):
     return kept
 
 
+#--- kpex 0.11 はネット名を `\$19` のようにバックスラッシュでエスケープして出す。
+#    ngspice は `$` を行末コメントの開始と読むことがあるので、`\$` → `n`、残りの `$` → `x` にする。
+def sanitize_names(line):
+    s = line.strip()
+    if not s or s.startswith("*"):
+        return line
+    return line.replace("\\$", "n").replace("$", "x")
+
+
+NWELL_NODE = re.compile(r"^(?P<net>.+)\.P\d+\.Nwell$")
+
+
+def apply_nwell_port(lines, port, stats):
+    """kpex は N ウェルを内部ネット（例 n19）として出し、ポートにしない。
+    `.Nwell` のサブノードを持つネットを `port`（例 VNW）へ改名し、.SUBCKT のポートに足す。"""
+    out, block = [], []
+
+    def flush(block):
+        if not block:
+            return block
+        head = block[0].split()
+        ports = head[2:]
+        bases = set()
+        for line in block[1:]:
+            for t in line.split()[1:]:
+                m = NWELL_NODE.match(t)
+                if m:
+                    bases.add(m.group("net"))
+        if not bases:
+            return block
+        clash = sorted(b for b in bases if b in ports)
+        if clash:
+            raise ValueError("N ウェルのネットがすでにポート %s になっている（cell=%s）。"
+                             "--nwell_port の扱いを決めること" % (clash, head[1]))
+        def ren(t):
+            for b in bases:
+                if t == b:
+                    return port
+                if t.startswith(b + "."):
+                    return port + t[len(b):]
+            return t
+        new = [" ".join(head + ([port] if port not in ports else []))]
+        for line in block[1:]:
+            tok = line.split()
+            if tok and tok[0][0].upper() in ("X", "M", "R", "C") and not line.startswith("*"):
+                line = " ".join([tok[0]] + [ren(t) for t in tok[1:]])
+            new.append(line)
+        stats.nwell.append((head[1], sorted(bases)))
+        return new
+
+    for line in lines:
+        low = line.strip().lower()
+        if low.startswith(".subckt"):
+            out.extend(flush(block)); block = [line.strip()]
+        elif block:
+            block.append(line)
+            if low.startswith(".ends"):
+                out.extend(flush(block)); block = []
+        else:
+            out.append(line)
+    out.extend(flush(block))
+    return out
+
+
 def process_file(path, ref_ports, ref_defs, args, stats):
     with open(path, encoding="utf-8", errors="replace") as fp:
         lines = join_continuations(fp.readlines())
+    if args.sanitize:
+        lines = [sanitize_names(l) for l in lines]
+    if args.nwell_port:
+        lines = apply_nwell_port(lines, args.nwell_port, stats)
 
     out = []
     cell = None
@@ -376,7 +447,8 @@ def process_file(path, ref_ports, ref_defs, args, stats):
             cell = None
             continue
 
-        if head[0].upper() == "M":
+        #--- kpex 0.11 はデバイスを最初から X 行（w=/l=/as=… 付き）で出す。M 行と同じ扱いにする
+        if head[0].upper() == "M" or (head[0].upper() == "X" and "=" in stripped):
             body = convert_device(stripped, args, stats)
         elif head[0].upper() == "R":
             body = convert_resistor(stripped, args, stats)
@@ -603,7 +675,24 @@ def main(argv=None):
     ap.add_argument("--reconnect_order", choices=["index", "reverse"], default="index",
                     help="--reconnect で端子へノードを割り当てる順序。並び順の任意性が"
                          "結果に効くかを見るために reverse を用意している（既定 index）")
+    #--- gf180 対応（2026-12-28、ISS-00336）
+    ap.add_argument("--dev_map", default="",
+                    help="デバイスのモデル名の置き換え（例 nfet_05v0=nfet_06v0,pfet_05v0=pfet_06v0）。"
+                         "gf180 は kpex が cdl 名を出すが ngspice モデルは 06v0 だけ")
+    ap.add_argument("--nwell_port", default="",
+                    help="kpex が内部ネットにした N ウェル（`.Nwell` のサブノードを持つネット）を"
+                         "このポート名へ改名し、.SUBCKT に足す（gf180 は VNW）")
+    ap.add_argument("--sanitize", action="store_true",
+                    help="kpex 0.11 のネット名 `\\$19` 等を `n19` へ、残りの `$` を `x` へ置き換える")
     args = ap.parse_args(argv)
+
+    args.dev_map_dict = {}
+    for pair in [p for p in args.dev_map.split(",") if p.strip()]:
+        if "=" not in pair:
+            print("[ERR] --dev_map は 旧=新 をカンマ区切りで指定する: %r" % args.dev_map, file=sys.stderr)
+            return 1
+        a, b = pair.split("=", 1)
+        args.dev_map_dict[a.strip()] = b.strip()
 
     args.lod_vals = None
     if args.lod:
@@ -691,6 +780,11 @@ def main(argv=None):
         print("[INF] LOD             : sa=%s sb=%s sd=%s applied to %d device(s)"
               % (args.lod_vals[0], args.lod_vals[1], args.lod_vals[2], stats.lod))
     print("[INF] %-6s -> %-6s: %d node(s) renamed" % (args.sub_alias, args.sub_port, stats.renamed))
+    if args.dev_map_dict:
+        print("[INF] dev_map         : %s" % ", ".join("%s->%s" % kv for kv in args.dev_map_dict.items()))
+    if args.nwell_port:
+        print("[INF] nwell -> %-6s : %d cell(s)  %s" % (args.nwell_port, len(stats.nwell),
+              " ".join("%s(%s)" % (c, ",".join(b)) for c, b in stats.nwell[:6])))
     if args.reconnect:
         print("[INF] reconnect      : %d terminals (order=%s)"
               % (stats.reconnect_terms, args.reconnect_order))

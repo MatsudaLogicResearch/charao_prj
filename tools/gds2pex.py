@@ -68,15 +68,49 @@ import klayout_pex.klayout.lvsdb_extractor as _m
 _C = _m.KLayoutExtractionContext
 _orig = _C.shapes_of_net
 
-def _patched(self, gds_pair, net):
-    if not isinstance(net, str) and not net.name:
-        net = net.expanded_name()      # 無名ネットは "$<cluster_id>" で引く
-    return _orig(self, gds_pair, net)
+def _patched(self, *args, **kwargs):
+    # kpex 0.3.x は (gds_pair, net)、0.11.x は (gds_pair, net, lvs_layer_names=None) で
+    # キーワード呼び出しもある。どちらでも net を拾えるようにする。
+    args = list(args)
+    if "net" in kwargs:
+        net = kwargs["net"]
+        if not isinstance(net, str) and not net.name:
+            kwargs["net"] = net.expanded_name()      # 無名ネットは "$<cluster_id>" で引く
+    elif len(args) >= 2:
+        net = args[1]
+        if not isinstance(net, str) and not net.name:
+            args[1] = net.expanded_name()
+    return _orig(self, *args, **kwargs)
 
 _C.shapes_of_net = _patched
 sys.argv[0] = "klayout_pex"
 runpy.run_module("klayout_pex", run_name="__main__")
 '''
+
+
+#--- gf180 の kpex 用 LVS（pdk/gf180mcuD/libs.tech/kpex/gf180mcu.lvs 81 行目）は
+#    ログ 1 行ごとに `pmap <pid> | tail -1`[10, 40].strip でメモリ量を読む。
+#    pmap（procps）が無い環境（lrPymRPC のサンドボックス等）では nil.strip で LVS が止まる。
+#    pmap が無いときだけ、"total 0K" を返すダミーを PATH の先頭に置く（抽出結果には影響しない）。
+def setup_fake_pmap():
+    import shutil, tempfile
+    if shutil.which("pmap"):
+        return None
+    d = tempfile.mkdtemp(prefix="gds2pex_bin_")
+    p = os.path.join(d, "pmap")
+    with open(p, "w") as fp:
+        fp.write("#!/bin/sh\necho ' total                0K'\n")
+    os.chmod(p, 0o755)
+    os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+    return p
+
+
+def kpex_version():
+    try:
+        from importlib.metadata import version
+        return version("klayout-pex")
+    except Exception as e:
+        return "不明（%s）" % e
 
 
 def run_one(cell, args):
@@ -144,6 +178,10 @@ def main(argv=None):
     print("[INF] gds     : %s" % args.gds)
     print("[INF] pdk     : %s / mode=%s" % (args.pdk, args.mode))
     print("[INF] out_dir : %s" % args.out_dir)
+    print("[INF] kpex    : %s" % kpex_version())
+    fake = setup_fake_pmap()
+    if fake:
+        print("[INF] pmap    : 見つからないためダミーを使う（%s）" % fake)
     if args.schematic:
         print("[INF] schematic: %s（LVS 比較あり）" % args.schematic)
 
