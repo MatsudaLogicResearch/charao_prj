@@ -186,6 +186,46 @@ def _fix_maxstep(v_sec:float, mls:Mls) -> float:
   return v_sec
 
 
+def _const_ms_mode(mls:Mls) -> bool:
+  """ISS-00365: const_tmax > 0 なら、 const の maxstep を探索の段ごとに決める（_const_level_maxstep）。"""
+  return float(getattr(mls, "const_tmax", 0.0) or 0.0) > 0.0
+
+
+def _const_ms_floor(mls:Mls) -> float:
+  """ISS-00365（2026-12-27 ダーマツ指示）: const の maxstep の下限 [s] ＝ const_tmax（sim_segment_timestep_min の格子へ切り上げ）。"""
+  ct = float(getattr(mls, "const_tmax", 0.0) or 0.0) * mls.time_mag
+  q  = float(getattr(mls, "sim_segment_timestep_min", 0.0) or 0.0) * mls.time_mag
+  if q > 0.0:
+    ct = math.ceil(ct / q - 1e-9) * q
+  return _fmt_maxstep(ct, mls)
+
+
+def _fix_maxstep_const(v_sec:float, mls:Mls) -> float:
+  """ISS-00364: const（setup / hold / recovery / removal）の sim の初期 maxstep [s]。
+  const_tmax > 0 なら下限の const_tmax（nodeset 取得・d0 の点に使う）。 0.0 なら従来どおり _fix_maxstep。
+  """
+  if not _const_ms_mode(mls):
+    return _fix_maxstep(v_sec, mls)
+  return _const_ms_floor(mls)
+
+
+def _const_level_maxstep(segstep_sec:float, slew_sec:float, mls:Mls) -> float:
+  """ISS-00364 / ISS-00365（2026-12-26・27 ダーマツ指示）: const 探索の段の maxstep [s]。
+      maxstep = max( min(段の刻み x 0.1, slew x 0.1), 下限 )。 下限 = const_tmax（_const_ms_floor）。
+      sim_segment_timestep_min の格子へ切り上げ、 有効桁を丸める（tmax の clamp は掛けない）。
+  """
+  lo = _const_ms_floor(mls)
+  q  = float(getattr(mls, "sim_segment_timestep_min", 0.0) or 0.0) * mls.time_mag
+  v  = max(min(segstep_sec * _CONST_MS_RATIO, slew_sec * _CONST_MS_RATIO), lo)
+  if q > 0.0:
+    v = math.ceil(v / q - 1e-9) * q
+  return _fmt_maxstep(v, mls)
+
+
+#-- ISS-00364: 段の刻み・slew に掛ける係数
+_CONST_MS_RATIO = 0.1
+
+
 def _check_dbg_sp(spicef:str, mls:Mls) -> None:
   #-- ISS-00226: 停止通知は print_msg_dbg 経由（supress_debug_msg="true" で抑制できる）。
   #   従来 print() 直書きで、 設定 supress_debug_msg が書いても効かない状態だった。
@@ -1360,7 +1400,7 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
     ,meas_o_max_min=0
     ,tslew_min    =float("{:.5g}".format(h.mls.simulation_slew_min * h.mls.time_mag))
     ,tsw_ramp     = float("{:.5g}".format(h.mls.sw_ramp_time * h.mls.time_mag))
-    ,maxstep = _fix_maxstep(maxstep  * h.mls.time_mag, h.mls)
+    ,maxstep = _fix_maxstep_const(maxstep  * h.mls.time_mag, h.mls)   # ISS-00364: const_tmax
     ,tsim_end     =1.0E-6
     ,tdelay_init  =float("{:.5g}".format(h.mls.sim_d2c_max   * h.mls.time_mag))
     ,tpulse_init  =float("{:.5g}".format(h.mls.sim_pulse_max * h.mls.time_mag))
@@ -1413,12 +1453,16 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
 
     ratio      = h.mls.sim_segment_timestep_ratio
     #-- ISS-00364: 劣化の判定は FF / LAT / ICG とも「d0 + 許容量」（掃引ループ内）。
-    #   許容量 = |d0| x const_degrade_ratio を [sim_time_const_threshold_low, _high] に収めたもの。
-    #   ISS-00218(B) の sim_time_const_threshold（単独の上限）と _ratio は廃止した。
+    #   許容量 = const_degrade_time（時間の固定値、 ISS-00365）。
+    #   ISS-00218(B) の sim_time_const_threshold（単独の上限）と _ratio、 ISS-00364 の const_degrade_ratio・
+    #   sim_time_const_threshold_low / _high は廃止した。
 
     #-- ISS-00153: 保持型 hold（LAT/ICG=seq_lat）は電圧判定（removal と同方式）に使う閾値
     #   is_lat は set_common_value 済の param から取る（logic_type は mls.logic_dict 辞書引きのため）
     is_lat          = param.is_lat
+    #-- ISS-00364(3): ICG の E/TE fall の setup は出力 Q の電圧で判定する（Q にパルスが出ないのが成功）
+    is_icg_setup_vlt = (h.measure_type.startswith("setup") and is_lat and param.is_gated
+                        and arc_oirc[1] == "f")
     threshold_high  = h.mls.hold_meas_high_threshold * h.mls.vdd_voltage
     threshold_low   = h.mls.hold_meas_low_threshold  * h.mls.vdd_voltage
 
@@ -1439,7 +1483,8 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
 
     _pts_per_trans = getattr(h.mls, "simulation_points_per_transition", 0.0)
     _tr_last = 0.0
-    if _pts_per_trans > 0.0 and not (is_hold and is_lat):
+    #-- ISS-00365: const_tmax > 0（段ごとの maxstep）では probe の結果を使わないので省く。
+    if _pts_per_trans > 0.0 and not (is_hold and is_lat) and not _const_ms_mode(h.mls):
       for _it in range(4):
         _sfp = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_p{_it}")
         param.tsweep_clk = seg_start
@@ -1522,24 +1567,33 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
         #-- 取得できなければ従来動作へ落とす（値が静かに狂うより遅いほうがよい）
         print(f"  [INFO] ISS-00220: nodeset 未取得のため従来動作で継続 ({_nsf})")
 
-    #-- ISS-00364: 判定の基準 d0（掃引の最初の点の judge_dly）と劣化の割合
+    #-- ISS-00364: 判定の基準 d0（掃引の最初の点の judge_dly）。 ISS-00365: 許容量は時間の固定値。
     d0            = None
-    allow         = 0.0
-    degrade_ratio = h.mls.const_degrade_ratio
-    degrade_low   = h.mls.sim_time_const_threshold_low  * h.mls.time_mag   #-- 許容量の下限 [s]
-    degrade_high  = h.mls.sim_time_const_threshold_high * h.mls.time_mag   #-- 許容量の上限 [s]
+    allow         = h.mls.const_degrade_time * h.mls.time_mag   #-- 許容量 [s]
 
     segstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
+
+    #-- ISS-00364 / 00365（2026-12-26・27 ダーマツ指示）: const の maxstep を段の刻みと slew で決める（_const_level_maxstep）。
+    #   1 回目（d0 を取る点）は下限（const_tmax）。 const_tmax > 0 で有効。
+    _ms_mode  = _const_ms_mode(h.mls)
+    _ms_base  = param.maxstep
+    _ms_floor = _const_ms_floor(h.mls)
 
     cnt=0
     while segstep>= segstep_min:
       cnt=cnt+1
       tsweep_list=np.arange(seg_start, seg_end, direction*segstep)
+      #-- ISS-00364（2026-12-26 ダーマツ指示）: 段ごとの maxstep（_const_level_maxstep）。 無効時は従来の maxstep。
+      _ms_level = _const_level_maxstep(segstep, index2_slope_rel * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+      print(f"  [INFO] const_level {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
+            f" lvl={cnt} segstep={segstep:.3g} maxstep={_ms_level:.3g}")
 
       #-- search const(degradation): prop_clk_out が公称から閾値超え劣化したら境界
       for id,tsweep in enumerate(tsweep_list):
         spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_s{cnt*100+id}")
 
+        #-- ISS-00364（2026-12-26 ダーマツ指示）: 1 回目（d0 を取る点）は精度の下限、 以降は段の maxstep
+        param.maxstep = _ms_floor if (cnt == 1 and id == 0 and _ms_mode) else _ms_level
         param.tsweep_clk = tsweep
         param.tsim_end   = tsim_end
         param.tpulse_clk = tsim_end
@@ -1568,25 +1622,29 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
             break
           elif (_held_o in ("1","f")) and (threshold_high > rslt["vlt_min"]):
             break
+        elif is_icg_setup_vlt:
+          #- ISS-00364(3): ICG の E/TE fall の setup（Q にパルスが出ないのが成功）は出力 Q の電圧で判定する。
+          #   保持値は CLK の能動エッジで決まる：rise（icgtp、 Q=CLK&IQ）は L を保持、
+          #   fall（icgtn、 Q=CLKN|!IQ）は H を保持。 閾値は LAT / ICG の hold と同じ。
+          if   (arc_oirc[3] == "r") and (threshold_low  < rslt["vlt_max"]):
+            break
+          elif (arc_oirc[3] == "f") and (threshold_high > rslt["vlt_min"]):
+            break
         else:
           #- ISS-00364: 劣化で判定する（orig・市販ツールと同じ考え方）。 threshold は 50%。
-          #  judge_dly は FF が CLK 50% -> Q 50%、 LAT / ICG の setup / recovery が 制約信号 50% -> 出力 50%
-          #  （ICG は vout_infos の内部ノード。 見るノードは ISS-00364 の 3 で見直す）。
+          #  judge_dly は FF が CLK 50% -> Q 50%、 LAT の setup / recovery が 制約信号 50% -> Q 50%、
+          #  ICG の E/TE rise の setup が CLK 50% -> 出力 Q 50%（ISS-00364 の 3。 内部ノード QD は使わない）。
           #  基準 d0 = 掃引の最初の点（制約信号を CLK から十分離した pass 側）の judge_dly。
           #  fail = judge_dly > d0 + 許容量。
           #  ISS-00227(A) の TRIG 10%/90%・running-min・絶対値上限は、 閾値を ns で持ったための
           #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 abs() も使わない（ISS-00364 の 6）。
-          #  許容量 = |d0| x ratio を [sim_time_const_threshold_low, _high] に収める。
-          #  下限：latch / ICG は data slew が大きいと D 50% -> Q 50% が 0 近く（負もある）になり、
-          #  3% では許容量が sim の揺れ（約 0.3 ps）並みになるため（run_lat3_dbg で実測）。
-          #  上限：d0 が大きいときに許容量が広がりすぎないようにする。
+          #  許容量 = const_degrade_time（時間の固定値。 d0 に比例させると精度が d0 で変わる＝ISS-00365）。
           #  judge_dly が取れない点（既定値 1 秒）は d0 + 許容量 を必ず超えるので fail になる。
           prop_last = float(rslt["judge_dly"])
           if d0 is None:
             if not (prop_last < 1.0):   #-- 1.0 = 未取得の既定値（d0 は 0 以下もあり得る）
               raise RuntimeError(f"[ERROR] ISS-00364: 基準の judge_dly（FF は CLK->Q、 LAT は D->Q）が取れません: {spicefo}")
             d0 = prop_last
-            allow = min(max(abs(d0) * degrade_ratio, degrade_low), degrade_high)
           if prop_last > d0 + allow:
             break
 
@@ -1648,7 +1706,10 @@ def genFileLogic_Const1x(targetHarness:Mcar, spicef:str, param:Mtp) -> dict:
   res={"chg_out":1, _dly_key:1, "prop_clk_out":1, "trans_out":0, "judge_dly":1}
 
   # ISS-00153: LAT/ICG(seq_lat) の hold は電圧判定（removal と同方式）→ judge_vlt_max/min も読む
-  if h.measure_type.startswith("hold") and param.is_lat:
+  #   ISS-00364(3): ICG の E/TE fall の setup（Q にパルスが出ないのが成功）も出力 Q の電圧で判定する。
+  _icg_setup_vlt = (h.measure_type.startswith("setup") and param.is_lat and param.is_gated
+                    and param.arc_oirc[1] == "f")
+  if (h.measure_type.startswith("hold") and param.is_lat) or _icg_setup_vlt:
     res_list += ["judge_vlt_max", "judge_vlt_min"]
     res.update({"judge_vlt_max":1, "judge_vlt_min":1})
 
@@ -1799,7 +1860,7 @@ def runSpiceRemovalSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
     ,meas_o_max_min=1
     ,tslew_min    =float("{:.5g}".format(tslew_min_s * h.mls.time_mag))
     ,tsw_ramp     = float("{:.5g}".format(h.mls.sw_ramp_time * h.mls.time_mag))
-    ,maxstep = _fix_maxstep(maxstep  * h.mls.time_mag, h.mls)
+    ,maxstep = _fix_maxstep_const(maxstep  * h.mls.time_mag, h.mls)   # ISS-00364: const_tmax
     ,tsim_end     =1e-6   # 暫定値。 compute_timing 後に param.t_rel1 + 1ns で再設定
     ,tdelay_init  =float("{:.5g}".format(h.mls.sim_d2c_max   * h.mls.time_mag))
     ,tpulse_init  =float("{:.5g}".format(h.mls.sim_pulse_max * h.mls.time_mag))
@@ -1841,9 +1902,15 @@ def runSpiceRemovalSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
 
     segstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
 
+    #-- ISS-00364 / 00365: 段ごとの maxstep（_const_level_maxstep）。 const_tmax > 0 で有効。
+    #   removal は電圧判定（d0 なし）なので 1 回目も段の maxstep。
+    _ms_mode = _const_ms_mode(h.mls)
+    _ms_base = param.maxstep
+
     cnt=0
     while segstep>= segstep_min:
       cnt=cnt+1
+      param.maxstep = _const_level_maxstep(segstep, index2_slope_rel * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
 
       tsweep_list=np.arange(seg_start, seg_end, segstep)
 

@@ -75,6 +75,39 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - LAT / ICG の hold（電圧判定）は変えていない
 - ⚠ FF の setup / hold / recovery と、LAT / ICG の setup / recovery の **`.lib` の値が変わる**
 
+### ICG：setup を出力 Q（GCLK）で判定する（ISS-00364 の 3）
+
+- 内部ノード QD（`vout_infos`）では、Q のパルスの欠けやグリッチが判定に入らなかった
+- E/TE rise（Q にパルスが出るのが成功）：判定用遅延を CLK 50% → Q 50% にした（FF と同じ。
+  Q のエッジは CLK と同じ向き）。判定は d0 + 許容量のまま。Q が出なければ fail
+- E/TE fall（Q にパルスが出ないのが成功）：Q の電圧で判定する（`judge_vlt_max/min`、窓は CLK の能動エッジから最後まで）。
+  閾値は LAT / ICG の hold と同じ `hold_meas_high/low_threshold`
+- `dly_in_clk`（`.lib` に出す値の測り方）と、trans_out / maxstep の観測ノード（QD）は変えていない
+- ICG の hold は QD の電圧判定のまま（ISS-00364 の 8 で扱う）
+- ⚠ ICG（icgtp / icgtn、sky130 sdlclkp）の setup の **`.lib` の値が変わる**
+
+### const：許容量を時間の固定値にする `const_degrade_time`（ISS-00365）
+
+- 新しいキー `const_degrade_time`（単位 time_unit、既定 0.01）。判定用遅延が d0 + `const_degrade_time` を超えたら fail。
+  0 以下はエラーで止まる
+- `const_degrade_ratio`・`sim_time_const_threshold_low` / `_high` は廃止。**config に書いてあると起動時にエラーで止まる**
+- d0 に比例する許容量は、d0（CLK→Q）によって setup / hold の精度が変わり、必要な sim の精度も d0 で変わった。
+  gf180 dffq_1 で 0.1%（約 0.3〜0.4 ps）にしたときは、sim の揺れ程度のずれで fail になり、orig より 0.5〜2 ns 大きく出ていた
+- ⚠ FF の setup / hold / recovery と、LAT / ICG の setup / recovery、ICG の E/TE rise の **`.lib` の値が変わる**
+  （sky130 / OSU035 は 3%・下限 10 ps から 10 ps 固定へ）
+
+### const：sim の maxstep を探索の段ごとに決める `const_tmax`（ISS-00364 / ISS-00365）
+
+- 新しいキー `const_tmax`（単位 time_unit、既定 0.0）＝const（setup / hold / recovery / removal）の sim の maxstep の下限。
+  0 より大きいと、探索の段ごとに maxstep = max( min(段の刻み × 0.1, slew × 0.1), `const_tmax` ) にする。
+  d0 を取る点と nodeset を取る sim は `const_tmax`。`tmax_low` / `tmax_high` の clamp は掛けない。
+  0.0 なら従来どおり（`tmax_low` / `tmax_high` と maxstep の probe）
+- `const_tmax` > 0 では maxstep の probe（`_p0`）を省く（結果を使わないため）
+- maxstep による判定用遅延の揺れ（gf180 dffq_1）：2 ps でほぼ 0、10 ps で最大 0.63 ps、100 ps で最大 3.4 ps。
+  許容量（10 ps）より十分小さい。許容量を d0 の割合（0.1%）にしていたときは、粗い段の揺れで誤って fail / pass と
+  判定し、値が 7〜11 ns に飛んだ（ISS-00365）
+- gf180 は `const_tmax` 0.005。sky130 / OSU035 は書かない（従来どおり）
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。

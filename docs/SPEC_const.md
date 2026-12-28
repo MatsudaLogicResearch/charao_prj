@@ -10,6 +10,8 @@ ISS-00133（2026-06-15 ダーマツ承認、 2026-06-11 起票）に基づく確
 > - **ISS-00143**：LAT の dispatch も統一パスへ（旧 LAT 専用関数は不達 dead code、 ISS-00148 で削除予定）
 > - **ISS-00152**：**vout_infos 機構**＝const 系 MEASURE の観測点（VOUT）をセル固有の内部 net に置換可能（ICG は QD。 jsonc の `vout_infos` で指定）。 tsim_end を毎反復 `max(t_clk5, t_in1, t_rel1)+3ns` に短縮（擬似ハング解消）
 > - **ISS-00153**：**保持型 hold（LAT/ICG＝is_lat、 保持成功＝Q 無遷移）は degradation 不可のため電圧化け判定に分岐**（judge_vlt_max/min、 窓=`_t_clk4.._tsim_end`）。 FF hold は degradation のまま。 is_lat は `mls.logic_dict[mlc.logic]["logic_type"]=="seq_lat"` の辞書引き（Mlc 属性ではない）。 hold の seg_end を `t_in1+2*tslew_clk` へ延長、 保持型は seg_start を `_t_init3+2ns` に clamp
+> - **ISS-00364 の 3（2026-12-23）**：**ICG の setup は出力 Q（GCLK）で判定する**（内部ノード QD は使わない）。E/TE rise（Q にパルスが出るのが成功）は `judge_dly` = CLK 50% → Q 50%（Q のエッジは CLK と同じ向き）を FF と同じ `d0 + 許容量` で判定。E/TE fall（Q にパルスが出ないのが成功）は `judge_vlt_max/min`（出力 Q、窓 `_t_clk4.._tsim_end`、閾値は LAT/ICG の hold と同じ）で判定。保持値は CLK の能動エッジで決まる（rise＝icgtp は L、fall＝icgtn は H）。ICG の hold は QD のまま（ISS-00364 の 8）
+> - **ISS-00365（2026-12-27）許容量と maxstep**：fail ＝ 判定用遅延 > d0 + `const_degrade_time`（time_unit の固定値、既定 0.01。d0 に比例させない）。`const_degrade_ratio`・`sim_time_const_threshold_low` / `_high` は廃止。`const_tmax`（> 0）は const の maxstep の下限で、探索の段ごとに maxstep = max( min(段の刻み × 0.1, slew × 0.1), `const_tmax` )。d0 の点と nodeset の sim は `const_tmax`、maxstep の probe は省く。0.0（既定）は従来どおり `tmax_low` / `tmax_high`。d0 の割合（0.1%）の許容量では、maxstep による判定用遅延の揺れ（10 ps で最大 0.63 ps、100 ps で最大 3.4 ps）で誤判定した
 
 ---
 
@@ -21,6 +23,7 @@ ISS-00133（2026-06-15 ダーマツ承認、 2026-06-11 起票）に基づく確
 |---|---|---|---|---|---|---|---|---|
 | 1 | setup | FF | `[i0, c0]` | `[o0, i0, "", c0]` | `dly_in_clk`: VIN→VCLK | `prop_clk_out` | 遅延 degradation | `_t_clk4` |
 | 2 | setup | LAT | `[i0, c0]` | `[o0, i0, "", c0]` | `dly_in_clk`: VIN→VCLK(E↓) | `prop_clk_out`（vout_infos 置換可） | 遅延 degradation | `_t_clk4` |
+| 2b | setup | ICG | `[i0/i1, c0]` | `[o0, i0/i1, "", c0]` | `dly_in_clk`: VIN→VCLK | E/TE rise：`judge_dly`（VCLK→VOUT）／ E/TE fall：`judge_vlt_max/min`（VOUT） | rise＝遅延 degradation ／ fall＝**電圧（ISS-00364 の 3）** | `_t_clk4` |
 | 3 | hold | FF | `[i0, c0]` | `[o0, i0, "", c0]` | `dly_clk_in`: VCLK→VIN | `prop_clk_out` | 遅延 degradation | `_t_clk4` |
 | 4 | hold | LAT/ICG | `[i0, c0]` | `[o0, i0, "", c0]` | `dly_clk_in`: VCLK(E↓)→VIN | `judge_vlt_max/min`（vout_infos 置換可） | **電圧（ISS-00153）** | `_t_clk4` |
 | 5 | recovery | FF | `[r0/s0, c0]` | `[o0, i0, r0/s0, c0]` | `dly_rel_clk`: VREL→VCLK | `prop_clk_out` | 遅延 degradation | `_t_clk4` |

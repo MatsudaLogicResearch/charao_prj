@@ -369,7 +369,21 @@ VCLK VCLK 0 PWL({_tslew_min + _t_ofs} {_vss_vclk}
 .MEASURE TRAN dly_in_clk
 + TRIG v(VIN)  VAL={{param.prop_vth_oirc[1]}} {{param.arc_oirc4measure[1]}}=1 TD={_t_clk3 - 1*_tslew_min}
 + TARG v(VCLK) VAL={{param.prop_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
-  {%- if param.is_lat %}
+  {%- if param.is_lat and param.is_gated %}
+    {%- if param.arc_oirc[1] == "r" %}
+*** ISS-00364(3) judge_dly setup ICG（E/TE rise＝Q にパルスが出るのが成功）: TRIG VCLK -> TARG VOUT(Q)
+***            FF と同じ CLK 50% -> Q 50%。 Q のエッジは CLK と同じ向き（icgtp は rise、 icgtn は fall）。
+***            arc[0] は内部ノード QD の向きなので使わない。 判定ノードは QD ではなく出力 Q（vout_path）。
+.MEASURE TRAN judge_dly
++ TRIG v(VCLK) VAL={{param.prop_vth_oirc[3]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
++ TARG v({{param.vout_path}}) VAL={{param.prop_vth_oirc[0]}} {{param.arc_oirc4measure[3]}}=1 TD={_t_clk3 - 1*_tslew_min}
+    {%- else %}
+*** ISS-00364(3) setup ICG（E/TE fall＝Q にパルスが出ないのが成功）: 出力 Q の電圧で判定する。
+***            窓は CLK の能動エッジ（_t_clk4）から _tsim_end。 閾値は LAT / ICG の hold と同じ。
+.MEASURE TRAN judge_vlt_max MAX V({{param.vout_path}}) FROM={_t_clk4} TO={_tsim_end}
+.MEASURE TRAN judge_vlt_min MIN V({{param.vout_path}}) FROM={_t_clk4} TO={_tsim_end}
+    {%- endif %}
+  {%- elif param.is_lat %}
 *** ISS-00133 judge_dly setup LAT: TRIG VIN(D) -> TARG VOUT(Q)
 *** ISS-00364: LAT / ICG も TRIG は 50%（prop_vth_oirc）。 ISS-00218(A) の開始側 TRIG は廃止。
 .MEASURE TRAN judge_dly

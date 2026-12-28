@@ -293,15 +293,17 @@
   ,"sim_segment_timestep_start" : 1.0
   ,"sim_segment_timestep_ratio" : 0.1
   ,"sim_segment_timestep_min"   : 0.001
-// ISS-00364: const（FF / LAT / ICG の setup / hold / recovery）の判定に使う劣化の割合。 threshold は 50%。
+// ISS-00364 / ISS-00365: const（FF / LAT / ICG の setup / hold / recovery）の許容量 [time_unit]。 threshold は 50%。
 //   基準 d0 = 十分離したとき（掃引の最初の点）の判定用遅延（FF は CLK->Q、 LAT / ICG は 制約信号->出力）。
-//   許容量 = |d0| x const_degrade_ratio を [sim_time_const_threshold_low, _high]（ns）に収めたもの。
-//   判定用遅延が d0 + 許容量 を超えたら fail。 LAT / ICG の hold は電圧判定で、 これらのキーは使わない。
-//   下限 10 ps：latch / ICG で D->Q が 0 近くになっても、許容量が sim の揺れより小さくならないように。
-//   const_judge_threshold_rise/fall・sim_time_const_threshold(_ratio) は ISS-00364 で廃止した。
-  ,"const_degrade_ratio" : 0.03
-  ,"sim_time_const_threshold_low"  : 0.010
-  ,"sim_time_const_threshold_high" : 1.0
+//   判定用遅延が d0 + const_degrade_time を超えたら fail。 LAT / ICG の hold は電圧判定で、 このキーは使わない。
+//   時間の固定値にした（ISS-00365）。 d0 に比例させると精度が d0 で変わるため。 0 以下はエラー。
+//   const_degrade_ratio・sim_time_const_threshold_low / _high（ISS-00365）、 const_judge_threshold_rise/fall・
+//   sim_time_const_threshold(_ratio)（ISS-00364）は廃止した。
+  ,"const_degrade_time" : 0.01
+// ISS-00364 / ISS-00365: const（setup / hold / recovery / removal）の sim の maxstep の下限 [time_unit]。 0.0 で tmax_low / tmax_high に従う。
+//   0 より大きいと、 探索の段ごとに maxstep = max( min(段の刻み x 0.1, slew x 0.1), 本値 )。 d0 の点も本値。
+//   maxstep による判定用遅延の揺れは 5 ps で 1 ps 未満の見込み（許容量 10 ps より十分小さい。 10 ps で最大 0.63 ps、 dffq_1）。
+  ,"const_tmax" : 0.005
 // ISS-00218(B): min_pulse_width 掃引の劣化判定に使う閾値 [ns]。
 //   const（setup/hold/recovery）とは判定量が違うため別キーにした。
 //   値は従来 const と共用していたときと同じ（挙動不変）。
