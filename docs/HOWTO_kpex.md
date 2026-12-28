@@ -365,6 +365,80 @@ SPICE_PATH=<PEX ルート> ... bash debug_run.sh run_all
 
 ---
 
+## 4.8 gf180（kpex 0.11.1、2026-12-28、ISS-00336 / ISS-00366）
+
+sky130（4.5〜4.7）とは**整形のオプションが違う**。kpex 0.11.1 はデバイス端子を抵抗網へつないで出すので、
+`--reconnect` / `--zero_mode merge` は要らない（ISS-00205 は上流で解消）。
+
+- gf180 の PDK に寄生付きのネットリストは無い（`spice/` `cdl/` とも C 0・AS/AD 0）
+- kpex は `pip_req/req_pip_kpex.txt` で **`klayout-pex==0.11.1` に固定**（版で出力が変わるため）
+- GDS は gf180mcuC と gf180mcuD で同一（md5 一致）。kpex の PDK 名は `gf180mcuD` を使う
+
+### (1) 抽出（サーバで全セル）
+
+```bash
+python3 -m lrPymRPC --SERVER_IP "$GRPC_IP" --SERVER_PORT 8766 \
+  --REQ_PIP ./pip_req/req_pip_kpex.txt \
+  --SOURCE tools pip_req kpex_netlist_gf180 \
+  --SOURCE_INCLUDE .py req_pip_kpex.txt cells_all.txt \
+  --SOURCE_MATCH tools pip_req kpex_netlist_gf180 \
+  --RUN_NAME run_kpex_gf_all --RESULT kpex_out \
+  --CMD "python3 tools/gds2pex.py --gds /opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/gds/gf180mcu_fd_sc_mcu7t5v0.gds --pdk gf180mcuD --prefix gf180mcu_fd_sc_mcu7t5v0__ --out_dir kpex_out --cells_file kpex_netlist_gf180/cells_all.txt --patch_unnamed_nets --keep_going"
+```
+
+- `kpex_netlist_gf180/cells_all.txt` は 1 行 1 セル（`gf180mcu_fd_sc_mcu7t5v0__buf_1` のように完全な名前）。229 セルで約 690 秒
+- gf180 の kpex 用 LVS は `pmap` を呼ぶ。サンドボックスに無いときは `gds2pex.py` がダミーを置く（サマリに出る）
+- kpex 0.11.1 は**ダイオードを抽出しない**（antenna は 2 個中 1 個だけで、端子も浮く）
+
+### (2) 整形
+
+```bash
+python3 tools/pex2spice.py --in run_kpex_gf_all/kpex_out/*_pex.spice \
+  --ref /opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/spice/gf180mcu_fd_sc_mcu7t5v0.spice \
+  --sub_alias SUB --sub_port VPW --subs_node VSUBS --nwell_port VNW \
+  --dev_map nfet_05v0=nfet_06v0,pfet_05v0=pfet_06v0 \
+  --sanitize --fallback_nodev --keep_nets QD --scale 1 \
+  --out kpex_netlist_gf180/gf180mcu_fd_sc_mcu7t5v0.spice
+```
+
+| オプション | 理由 |
+|---|---|
+| `--sub_alias SUB --sub_port VPW` | kpex の基板ネット `SUB` を P ウェルのポート `VPW` に |
+| `--nwell_port VNW` | kpex は N ウェルを内部ネット（`n19` 等）にする。`VNW` に改名してポートへ。ウェルの抵抗網が無いセル（inv_1 等）は pfet の基板から見つける。N ウェルの無いセルは `VNW` をつながらないポートとして足す |
+| `--dev_map` | kpex は cdl のモデル名（`*_05v0`）を出すが、ngspice のモデルは `*_06v0` だけ |
+| `--sanitize` | kpex 0.11 のネット名 `\$19` を `n19` に |
+| `--fallback_nodev` | MOS が 1 つも無いセル（antenna・endcap・filltie・fill × 7＝10 セル）は `--ref` の定義を使う |
+| `--keep_nets QD` | charao が観測する内部ノード（`vout_infos`、ICG 6 セルの `QD`）を名前で引けるよう戻す。`--ref` と MOS のつながり（n/p・W・L・ゲートか S/D か）で照合し、**1 つに決まらなければ止める**。付けないと charao が `no such vector` で止まる（ISS-00366） |
+| `--scale 1` | kpex 0.11 は W/L を単位付き（`0.92u`）で出す |
+
+- 結果：PEX 版 219 セル、spice 版のまま 10 セル。MOS 4,808 / R 27,690 / C 132,432、浮きノード無し
+- デバイスの数は spice 版と一致する（`clkbuf_1` は並列の pfet 2 個が W 2 倍の 1 個にまとまるだけ）
+- `latq_2` に 73 GΩ の抵抗が 1 本ある（並列に約 16 Ω の経路があり、sim は問題なし）
+- `--ref` の `/opt/pdk` が見えないマシンでは、同じ版の PDK の spice を指す（PDK の置き場へは書かない）
+
+### (3) charao で回す
+
+```bash
+SPICE_PATH=kpex_netlist_gf180 \
+SOURCE_ITEMS="sample_target charao pip_req kpex_netlist_gf180" \
+CELLS="dffq_1" INDEX1="0 9" INDEX2="0 9" RUN_NAME=run_gf_pex_xxx \
+GRPC_IP=... EXEC_MACHINE=server EXEC_SCRIPT=local_repo bash debug_run.sh clean run_all
+```
+
+- `SOURCE_ITEMS` に `kpex_netlist_gf180` を足さないと、ネットリストがサーバへ届かない
+
+### 効果（4 隅、orig / プリ / PEX、ns）
+
+| セル・値 | orig | プリ | PEX |
+|---|---|---|---|
+| dffq_1 CLK→Q cell_rise（slew 4、0.001 pF） | 0.930 | 0.405 | 0.865 |
+| dlyd_1 cell_fall（slew 4、0.001 pF） | 3.417 | 2.050 | 3.250 |
+| latq_2 E→Q cell_rise（slew 4、0.001 pF） | 0.760 | 0.343 | 0.724 |
+
+- 7 セルの delay（負荷 0.001 pF）は、orig との差が −0.167〜+0.009 ns（プリは最大 −1.367 ns）
+
+---
+
 ## 5. 抽出に必要なレイヤ情報
 
 `--pdk` を指定すると、kpex 同梱の **JSON-protobuf 形式の Technology 定義**が使われる。
@@ -828,5 +902,7 @@ sky130_fd_pr__res_generic_pd.model.spice            0.9 KB
 - ISS-00203 — 抽出ネットリストの整形（4.5 のスクリプト化で対応済み）
 - ISS-00205 — **抽出した R が電気的に無効**（デバイス端子がメッシュへ繋がらない）
 - ISS-00206 — charao の netlist に `sa`/`sb`/`sd` が無く LOD が無効
+- ISS-00336 — gf180 の CLK→Q が orig の約半分（寄生の欠落。4.8 の PEX で解消）
+- ISS-00366 — 観測ノードが無いと measure が黙って失敗する（4.8 の `--keep_nets`）
 - KLayout-PEX: https://github.com/iic-jku/klayout-pex
 - ドキュメント: https://iic-jku.github.io/klayout-pex-website/doc/doc.html
