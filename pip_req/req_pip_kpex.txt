@@ -5,4 +5,4 @@
 # 置く必要があるので、--SOURCE / --SOURCE_MATCH に pip_req を、
 # --SOURCE_INCLUDE に req_pip_kpex.txt を足すこと。
 
-klayout-pex
+klayout-pex==0.11.1

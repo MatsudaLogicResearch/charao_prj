@@ -150,6 +150,8 @@ class Stats:
         self.cap_moved = []       # (nets, 本数) 容量をメッシュノードへ張り替えた
         self.floating = []        # 容量にしか繋がらないノード（DC パス無し）
         self.nwell = []           # (cell, [元のネット名]) N ウェルを --nwell_port へ改名したセル
+        self.port_added = []      # N ウェルが無く --nwell_port をつながらないポートとして足したセル
+        self.kept_nets = []       # (cell, [(名前, 元の PEX 名)]) --keep_nets で付け直したネット
 
 
 def convert_device(line, args, stats):
@@ -319,6 +321,15 @@ def apply_nwell_port(lines, port, stats):
                 m = NWELL_NODE.match(t)
                 if m:
                     bases.add(m.group("net"))
+        #--- N ウェルが小さいセル（inv_1 等）は kpex がウェルの抵抗網を作らず `.Nwell` ノードが無い。
+        #    pfet の基板端子（4 番目のノード）がつながる内部ネットも N ウェルとみなす。
+        #    基板がすでにポート（VDD 等）なら対象外（ポートの不足は process_file 側で扱う）。
+        for line in block[1:]:
+            tok = line.split()
+            if len(tok) >= 6 and tok[0][0].upper() in ("X", "M") and "pfet" in tok[5].lower():
+                b = tok[4].split(".")[0]
+                if b not in ports:
+                    bases.add(b)
         if not bases:
             return block
         clash = sorted(b for b in bases if b in ports)
@@ -355,6 +366,92 @@ def apply_nwell_port(lines, port, stats):
     return out
 
 
+#--- ISS-00366: kpex は GDS にラベルの無い内部ネットを n<番号> と名付ける。charao が観測する
+#    内部ノード（vout_infos、例 gf180 icg の QD）を名前で引けるよう、--ref と突き合わせて戻す。
+#    照合はネットにつながる MOS の (n/p, W, L, ゲートか S/D か) の組。1 つに決まらなければ止める。
+def _mos_signatures(lines, ports):
+    sig = defaultdict(list)
+    for line in lines:
+        tok = line.split()
+        if not tok or tok[0][0].upper() not in ("X", "M") or line.lstrip().startswith("*"):
+            continue
+        pos = [t for t in tok[1:] if "=" not in t]
+        kv = {t.split("=", 1)[0].lower(): t.split("=", 1)[1] for t in tok[1:] if "=" in t}
+        if len(pos) < 5 or "w" not in kv or "l" not in kv:
+            continue
+        model = pos[4].lower()
+        kind = "p" if "pfet" in model else ("n" if "nfet" in model else None)
+        if kind is None:
+            continue
+        w = round(parse_value(kv["w"]) * 1e9)
+        l = round(parse_value(kv["l"]) * 1e9)
+        d, g, s_ = (n.split(".")[0] for n in pos[:3])
+        sig[g].append((kind, w, l, "g"))
+        for n in (d, s_):
+            sig[n].append((kind, w, l, "sd"))
+    return {n: tuple(sorted(v)) for n, v in sig.items() if n not in ports}
+
+
+def apply_keep_nets(lines, names, ref_defs, stats):
+    """--keep_nets：--ref の内部ネット名（例 QD）を、PEX の対応するネット（例 n7）へ付け直す。"""
+    out, block = [], []
+
+    def flush(block):
+        if not block:
+            return block
+        head = block[0].split()
+        cell, ports = head[1], head[2:]
+        ref = ref_defs.get(cell)
+        if ref is None:
+            return block
+        ref_sig = _mos_signatures(ref["lines"][1:], set(ref["ports"]))
+        want = [n for n in names if n in ref_sig]
+        if not want:
+            return block
+        pex_sig = _mos_signatures(block[1:], set(ports))
+        bases = set()
+        for line in block[1:]:
+            for t in line.split()[1:]:
+                if "=" not in t:
+                    bases.add(t.split(".")[0])
+        ren = {}
+        for name in want:
+            if name in bases:
+                raise ValueError("--keep_nets %s：PEX にすでに同名のネットがある（cell=%s）" % (name, cell))
+            cand = [n for n, sg in pex_sig.items() if sg == ref_sig[name]]
+            same = [n for n, sg in ref_sig.items() if sg == ref_sig[name]]
+            if len(cand) != 1 or len(same) != 1:
+                raise ValueError("--keep_nets %s：PEX のネットが 1 つに決まらない（cell=%s、候補 %s、"
+                                 "--ref で同じ組のネット %s）" % (name, cell, cand, same))
+            ren[cand[0]] = name
+
+        def rn(t):
+            b, dot, rest = t.partition(".")
+            return ren[b] + dot + rest if b in ren else t
+
+        new = [block[0]]
+        for line in block[1:]:
+            tok = line.split()
+            if tok and tok[0][0].upper() in ("X", "M", "R", "C") and not line.lstrip().startswith("*"):
+                line = " ".join([tok[0]] + [t if "=" in t else rn(t) for t in tok[1:]])
+            new.append(line)
+        stats.kept_nets.append((cell, sorted((v, k) for k, v in ren.items())))
+        return new
+
+    for line in lines:
+        low = line.strip().lower()
+        if low.startswith(".subckt"):
+            out.extend(flush(block)); block = [line.strip()]
+        elif block:
+            block.append(line)
+            if low.startswith(".ends"):
+                out.extend(flush(block)); block = []
+        else:
+            out.append(line)
+    out.extend(flush(block))
+    return out
+
+
 def process_file(path, ref_ports, ref_defs, args, stats):
     with open(path, encoding="utf-8", errors="replace") as fp:
         lines = join_continuations(fp.readlines())
@@ -362,6 +459,26 @@ def process_file(path, ref_ports, ref_defs, args, stats):
         lines = [sanitize_names(l) for l in lines]
     if args.nwell_port:
         lines = apply_nwell_port(lines, args.nwell_port, stats)
+
+    #--- --fallback_nodev：kpex がデバイスを 1 つも出さなかったセル（gf180 の antenna / fill 等）。
+    #    kpex 0.11.1 はダイオードを抽出しない（antenna のダイオード 2 個が消える）うえ、
+    #    fill は N ウェルの形状が容量だけにつながる浮きノードとして残る。--ref の定義をそのまま使う。
+    nodev = set()
+    _cur, _ndev = None, 0
+    for _l in lines:
+        _t = _l.split()
+        if not _t or _l.lstrip().startswith("*"):
+            continue
+        if _t[0].lower() == ".subckt":
+            _cur, _ndev = _t[1], 0
+        elif _t[0].lower().startswith(".ends"):
+            if _cur is not None and _ndev == 0:
+                nodev.add(_cur)
+            _cur = None
+        elif _t[0][0].upper() in ("M", "X") and _cur is not None:
+            #--- MOS だけを数える。antenna は kpex がダイオードを 2 個中 1 個しか出さず、
+            #    端子も浮くので、ダイオードしか無いセルも --ref の定義を使う
+            _ndev += 1
 
     out = []
     cell = None
@@ -399,6 +516,11 @@ def process_file(path, ref_ports, ref_defs, args, stats):
             subs_nodes = set()
             # --- (2) ポート順序を元 spice に合わせる ---
             reordered = False
+            if args.fallback_nodev and cell in nodev and cell in ref_defs:
+                stats.fallback.append(cell)
+                out.extend(ref_defs[cell]["lines"])
+                skip_until_ends = True
+                continue
             if cell in ref_ports:
                 want = ref_ports[cell]
                 #--- kpex がポートを 1 つも出さないセルがある（fill / tap の 9 セル）。
@@ -414,7 +536,13 @@ def process_file(path, ref_ports, ref_defs, args, stats):
                         continue
                     stats.port_filled.append((cell, list(want)))
                     port_names = list(want)
-                elif sorted(want) != sorted(port_names):
+                elif (args.nwell_port and set(port_names) <= set(want)
+                      and set(want) - set(port_names) == {args.nwell_port}):
+                    #--- N ウェルを持たないセル（antenna / fill 等）：--ref にある VNW を
+                    #    どこにもつながらないポートとして足す
+                    stats.port_added.append(cell)
+                    port_names = port_names + [args.nwell_port]
+                if sorted(want) != sorted(port_names):
                     raise ValueError(
                         "ポート集合が元 spice と一致しない\n"
                         "  cell = %s\n  kpex = %s\n  ref  = %s" % (cell, port_names, want))
@@ -682,6 +810,12 @@ def main(argv=None):
     ap.add_argument("--nwell_port", default="",
                     help="kpex が内部ネットにした N ウェル（`.Nwell` のサブノードを持つネット）を"
                          "このポート名へ改名し、.SUBCKT に足す（gf180 は VNW）")
+    ap.add_argument("--fallback_nodev", action="store_true",
+                    help="kpex がデバイスを 1 つも出さなかったセル（antenna / fill 等）は "
+                         "--ref の定義をそのまま使う（kpex 0.11.1 はダイオードを抽出しない）")
+    ap.add_argument("--keep_nets", default="",
+                    help="--ref の内部ネット名（カンマ区切り、例 QD）を PEX の対応するネットへ付け直す。"
+                         "MOS のつながりで照合し、1 つに決まらなければ止める（ISS-00366）")
     ap.add_argument("--sanitize", action="store_true",
                     help="kpex 0.11 のネット名 `\\$19` 等を `n19` へ、残りの `$` を `x` へ置き換える")
     args = ap.parse_args(argv)
@@ -732,6 +866,9 @@ def main(argv=None):
                 lines = reconnect_devices(lines, args, stats)
             if args.zero_mode == "merge":
                 lines = merge_zero_nodes(lines, stats)
+            if args.keep_nets:
+                lines = apply_keep_nets(lines, [n.strip() for n in args.keep_nets.split(",") if n.strip()],
+                                        ref_defs, stats)
             check_floating(lines, stats)
             body.extend(lines)
         except ValueError as exc:
@@ -785,6 +922,13 @@ def main(argv=None):
     if args.nwell_port:
         print("[INF] nwell -> %-6s : %d cell(s)  %s" % (args.nwell_port, len(stats.nwell),
               " ".join("%s(%s)" % (c, ",".join(b)) for c, b in stats.nwell[:6])))
+    if stats.port_added:
+        print("[WARN] %s added (no nwell) : %d cell(s)  %s" % (args.nwell_port, len(stats.port_added),
+              " ".join(c.split("__")[-1] for c in stats.port_added)))
+    if args.keep_nets:
+        print("[INF] keep_nets       : %d cell(s)  %s" % (len(stats.kept_nets),
+              " ".join("%s(%s)" % (c.split("__")[-1], ",".join("%s<-%s" % p for p in m))
+                       for c, m in stats.kept_nets)))
     if args.reconnect:
         print("[INF] reconnect      : %d terminals (order=%s)"
               % (stats.reconnect_terms, args.reconnect_order))
