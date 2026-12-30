@@ -101,6 +101,7 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - 新しいキー `const_tmax`（単位 time_unit、既定 0.0）＝const（setup / hold / recovery / removal）の sim の maxstep の下限。
   0 より大きいと、探索の段ごとに maxstep = max( min(段の刻み × 0.1, slew × 0.1), `const_tmax` ) にする。
   d0 を取る点と nodeset を取る sim は `const_tmax`。`tmax_low` / `tmax_high` の clamp は掛けない。
+  式の slew は D（constrained）と related の小さい方（以前は related だけ）。gf180 latq_2 の四隅で値は変わらない
   0.0 なら従来どおり（`tmax_low` / `tmax_high` と maxstep の probe）
 - `const_tmax` > 0 では maxstep の probe（`_p0`）を省く（結果を使わないため）
 - maxstep による判定用遅延の揺れ（gf180 dffq_1）：2 ps でほぼ 0、10 ps で最大 0.63 ps、100 ps で最大 3.4 ps。

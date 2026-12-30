@@ -212,6 +212,7 @@ def _fix_maxstep_const(v_sec:float, mls:Mls) -> float:
 def _const_level_maxstep(segstep_sec:float, slew_sec:float, mls:Mls) -> float:
   """ISS-00364 / ISS-00365（2026-12-26・27 ダーマツ指示）: const 探索の段の maxstep [s]。
       maxstep = max( min(段の刻み x 0.1, slew x 0.1), 下限 )。 下限 = const_tmax（_const_ms_floor）。
+      slew は D（constrained）と related の小さい方（2026-12-29 ダーマツ指示）。
       sim_segment_timestep_min の格子へ切り上げ、 有効桁を丸める（tmax の clamp は掛けない）。
   """
   lo = _const_ms_floor(mls)
@@ -1584,7 +1585,7 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
       cnt=cnt+1
       tsweep_list=np.arange(seg_start, seg_end, direction*segstep)
       #-- ISS-00364（2026-12-26 ダーマツ指示）: 段ごとの maxstep（_const_level_maxstep）。 無効時は従来の maxstep。
-      _ms_level = _const_level_maxstep(segstep, index2_slope_rel * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+      _ms_level = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
       print(f"  [INFO] const_level {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
             f" lvl={cnt} segstep={segstep:.3g} maxstep={_ms_level:.3g}")
 
@@ -1918,7 +1919,7 @@ def runSpiceRemovalSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
     cnt=0
     while segstep>= segstep_min:
       cnt=cnt+1
-      param.maxstep = _const_level_maxstep(segstep, index2_slope_rel * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+      param.maxstep = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
 
       tsweep_list=np.arange(seg_start, seg_end, segstep)
 
