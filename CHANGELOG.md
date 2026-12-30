@@ -119,6 +119,14 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
 - `tools/pex2spice.py --keep_nets QD`：kpex が `n<番号>` に変えた内部ネットを、`--ref` と MOS のつながりで照合して元の名前に戻す
   （1 つに決まらなければ止める）。gf180 の ICG 6 セルの `QD` に使う
 
+### three_state_disable：pmos 側の引き下げスイッチの抵抗の書き間違いを直す（ISS-00364 の 7）
+
+- `temp_testbench.sp.jp2` の `SW_PMOS` が `Ron=1{pullres}` で、ngspice-47 では 1 Ω と読まれていた（`{pullres}` は 100 kΩ）。
+  `Ron={pullres}` にした。駆動の pmos を見る arc（disable fall）だけが変わる
+- gf180 bufz_1 / invz_1（PDK ネットリスト）の disable fall：cell_fall（EN slew 0.02）0.062 → 0.155 ns（orig 0.165）、
+  fall_transition（EN slew 4.0）1.2e-06 → 0.200 ns。disable rise は変わらない
+- ⚠ gf180 の bufz / invz 14 セルと TRIP62 の IO の disable fall で、**`.lib` の出力が変わる**
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。

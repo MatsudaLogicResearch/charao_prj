@@ -553,7 +553,7 @@ C0 WOUT 0 'cap'
  VDD_PULL_DYN VDD_PULL_DYN 0 DC {_vdd_vout}
  VSS_PULL_DYN VSS_PULL_DYN 0 DC {_vss_vout}
  .model SW_NMOS SW(Ron=1G         Roff={pullres} Vt={{param.prop_vth_oirc[0]}} Vh=0.3)
- .model SW_PMOS SW(Ron=1{pullres} Roff=1G        Vt={{param.prop_vth_oirc[0]}} Vh=0.3)
+ .model SW_PMOS SW(Ron={pullres}  Roff=1G        Vt={{param.prop_vth_oirc[0]}} Vh=0.3)
 {% endif %}
 
 **** for three state enable
