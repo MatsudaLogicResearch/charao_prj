@@ -397,7 +397,7 @@ python3 tools/pex2spice.py --in run_kpex_gf_all/kpex_out/*_pex.spice \
   --ref /opt/pdk/volare/gf180mcu/versions/0fe599b2afb6708d281543108caf8310912f54af/gf180mcuC/libs.ref/gf180mcu_fd_sc_mcu7t5v0/spice/gf180mcu_fd_sc_mcu7t5v0.spice \
   --sub_alias SUB --sub_port VPW --subs_node VSUBS --nwell_port VNW \
   --dev_map nfet_05v0=nfet_06v0,pfet_05v0=pfet_06v0 \
-  --sanitize --fallback_nodev --keep_nets QD --scale 1 \
+  --sanitize --fallback_nodev --keep_nets QD,NI_N,NI_P --scale 1 \
   --out kpex_netlist_gf180/gf180mcu_fd_sc_mcu7t5v0.spice
 ```
 
@@ -408,7 +408,7 @@ python3 tools/pex2spice.py --in run_kpex_gf_all/kpex_out/*_pex.spice \
 | `--dev_map` | kpex は cdl のモデル名（`*_05v0`）を出すが、ngspice のモデルは `*_06v0` だけ |
 | `--sanitize` | kpex 0.11 のネット名 `\$19` を `n19` に |
 | `--fallback_nodev` | MOS が 1 つも無いセル（antenna・endcap・filltie・fill × 7＝10 セル）は `--ref` の定義を使う |
-| `--keep_nets QD` | charao が観測する内部ノード（`vout_infos`、ICG 6 セルの `QD`）を名前で引けるよう戻す。`--ref` と MOS のつながり（n/p・W・L・ゲートか S/D か）で照合し、**1 つに決まらなければ止める**。付けないと charao が `no such vector` で止まる（ISS-00366） |
+| `--keep_nets QD,NI_N,NI_P` | charao が名前で見る内部ノードを戻す：ICG 6 セルの `QD`（`vout_infos`）、bufz / invz 14 セルの `NI_N` / `NI_P`（three_state_disable のスイッチの制御、`oe_infos`）。`--ref` と MOS のつながり（n/p・W・L・ゲートか S/D か）で照合し、**1 つに決まらなければ止める**。付けないと charao が `no such vector` で止まるか、ngspice が Segmentation fault で落ちる（ISS-00366 / ISS-00368） |
 | `--scale 1` | kpex 0.11 は W/L を単位付き（`0.92u`）で出す |
 
 - 結果：PEX 版 219 セル、spice 版のまま 10 セル。MOS 4,808 / R 27,690 / C 132,432、浮きノード無し

@@ -188,6 +188,8 @@ MyExpectCell(pin_tr=["b0",""], pin_oirc=["b0","","b0",""], ival={"o":[],"i":[],"
 
 PDK の driver サイズに応じて `config_lib.jsonc` で override する。
 
+gf180 は `sim_pullres_std_disable` を 100000 にしている。disable の値は出力の容量 × 100 kΩ の時間を含み、PEX では orig より 0.13〜0.20 ns 長い（安全側、2026-12-30 ダーマツ判断で今のまま。ISS-00368）。
+
 ---
 
 ## 6. delay_disable 1D template
