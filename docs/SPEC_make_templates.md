@@ -33,6 +33,7 @@ SKY130 orig を実測解析して得た構造（ISS-00189）。
 | `const` | `index_1` × `index_1`（両軸とも slew） | 1 |
 | `mpw` | `index_1` の `[0]`, `[中央]`, `[max]` | 1 |
 | `leakage` | index なし | 1 |
+| `delay_disable` | `index_1` のみ、`index_2` 空（passive と同じ形）。**元の config にあるときだけ出す**（gf180 の bufz / invz、ISS-00367） | 0 か 1 |
 
 > `const`（setup/hold）は **load 軸を使わない**ため、`max_cap` の探索には無関係。
 
@@ -330,12 +331,12 @@ python -m charao.script.util_make_template4json --stage 5.build \
 その状態で ④ を実行すると**後から入れた編集が巻き戻る**。
 必ず「① sample_target を編集 → ③ template 生成 → ④ 反映」の順で行う。
 
-### gf180 は対象外
+### gf180 も対象（2026-12-30、ISS-00367）
 
-gf180 の `config_lib.jsonc`（10x10 / 46 グループ）は **削除済みの旧ツール** `util_make_templates_from_origin.py`（2026-08-06 に削除）の出力で、
-**a33 全リグレッション（229 セル・635,806 点）の比較基準**になっている。
-template を変えると過去の数値と直接突合できなくなるため据え置く（ISS-00191 (4) ＝案 A、ISS-00192）。
-本手順は **SKY130 以降の新規 PDK に適用**する。
+2026-12-30 から gf180 も本手順で template を作る（ダーマツ判断）。**max_cap は PEX ネットリスト（`kpex_netlist_gf180`）で測り、`index_1` は等比級数**にする。
+min / max は orig の値を採る（`index_1` 0.02〜4.0 ＝ `max_transition` 4、`index_2[min]` 0.001）。
+それまでの gf180 の template（10x10 / 46 グループ）は削除済みの旧ツール `util_make_templates_from_origin.py` の出力で、
+std_seq の _2 / _4 が _1 と同じ負荷の範囲になっていた（ISS-00367）。旧 template は置き換える（ISS-00191 (4) の据え置きは取りやめ）。
 
 ---
 

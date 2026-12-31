@@ -174,7 +174,7 @@ def cap_at_transition(rows, slew, target):
 # ── templates セクションの生成 ────────────────────────────────────────────
 
 def build_templates(index_1, groups, indent="    ", names=None,
-                    index_1s=None, limits=None):
+                    index_1s=None, limits=None, with_disable=False):
     """index_1 と groups（index_2 のリスト）から templates 本体を組む。
 
     groups は index_2 リストの列。delay / power_tout が同数、他は 1 種。
@@ -182,8 +182,12 @@ def build_templates(index_1, groups, indent="    ", names=None,
     ISS-00191: `--scan_spec` でセル別 `slew_in`（＝ max_transition）を指定できるため、
     delay / power_tout の index_1 はグループごとに変わりうる。`index_1s` にグループ別の
     index_1 を渡すとそれを使う（None なら全グループ共通の `index_1`）。
-    delay / power_tout **以外**の kind（leakage / passive / mpw / const / power_tin）は
-    従来どおりライブラリ共通で、既定側の `index_1` を使う。
+    delay / power_tout **以外**の kind（leakage / passive / mpw / const / power_tin、
+    with_disable なら delay_disable も）は従来どおりライブラリ共通で、既定側の `index_1` を使う。
+
+    ISS-00367: `with_disable` が真なら `delay_disable`（three_state_disable の 1D、
+    passive と同じ形）も出す。 元の config に delay_disable があるときだけ真にする
+    （gf180 の bufz / invz。 無い PDK の出力は変えない）。
 
     `limits` を渡すとグループごとの load_limit を `//@limit` コメントで書き残す。
     4.analyze が再指定なしで読めるようにするため（Y 案）。
@@ -202,6 +206,8 @@ def build_templates(index_1, groups, indent="    ", names=None,
     a(',{"kind":"mpw"       ,"grid":"3x0","name":"d000","index_1":[%s], "index_2":[]}' % _fmt(mp))
     a(',{"kind":"const"     ,"grid":"%dx%d","name":"d000","index_1":[%s],"index_2":[%s]}' % (n1, n1, i1, i1))
     a(',{"kind":"power_tin" ,"grid":"%dx0","name":"d000","index_1":[%s], "index_2":[]}' % (n1, i1))
+    if with_disable:
+        a(',{"kind":"delay_disable","grid":"%dx0","name":"d000","index_1":[%s], "index_2":[]}' % (n1, i1))
     L.append("\n")
 
     nm = names if names else [tname(g[-1]) for g in groups]
@@ -303,6 +309,11 @@ def read_index1(config_text):
         if vals:
             out[m.group(1)] = max(vals)
     return out
+
+
+def has_disable(config_path):
+    """ISS-00367: config に delay_disable の template があるか（build_templates の with_disable）。"""
+    return re.search(r'"kind"\s*:\s*"delay_disable\s*"', Path(config_path).read_text(encoding="utf-8")) is not None
 
 
 def write_templates(config_path, body, backup=False):
@@ -534,7 +545,7 @@ def stage_probe(a):
     cfg, cells = _prepare_out(a)
     i1 = _numlist(a.slew_in, "--slew_in")
     i2 = _numlist(a.load_out, "--load_out")
-    write_templates(cfg, build_templates(i1, [i2]), backup=False)
+    write_templates(cfg, build_templates(i1, [i2], with_disable=has_disable(cfg)), backup=False)
     print("1.probe : %s" % cfg)
     print("  index_1 = [%s]   （入力 slew。 単位は config の time_unit）" % _fmt(i1))
     print("  index_2 = [%s]   （出力負荷。 単位は config の capacitance_unit）" % _fmt(i2))
@@ -627,7 +638,8 @@ def stage_scan(a):
     name_of = {k: "d%03d" % i for i, k in enumerate(keys)}
 
     groups = [list(i2) for _ in keys]
-    write_templates(cfg, build_templates(i1, groups, names=[name_of[k] for k in keys]),
+    write_templates(cfg, build_templates(i1, groups, names=[name_of[k] for k in keys],
+                                         with_disable=has_disable(cfg)),
                     backup=False)
     for j in cells:
         rewrite_kgn(j, lambda c, p: name_of.get((c, p)), len(i1), len(i2), backup=False)
@@ -786,7 +798,7 @@ def stage_build(a):
             reps.append((v, [k]))
 
     groups = [geom(lmn, r[0], lnum) for r in reps]
-    write_templates(cfg, build_templates(i1, groups), backup=False)
+    write_templates(cfg, build_templates(i1, groups, with_disable=has_disable(cfg)), backup=False)
 
     print("5.build : %s" % cfg)
     print("  対象 arc        : %d（測定不能でスキップ %d）" % (len(maxcap), len(skipped)))

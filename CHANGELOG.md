@@ -127,6 +127,14 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   fall_transition（EN slew 4.0）1.2e-06 → 0.200 ns。disable rise は変わらない
 - ⚠ gf180 の bufz / invz 14 セルと TRIP62 の IO の disable fall で、**`.lib` の出力が変わる**
 
+### make_template：delay_disable に対応し、gf180 も対象にする（ISS-00367）
+
+- `util_make_template4json.py` の templates に `delay_disable`（1D、passive と同じ形、名前 `d000`）を出す。
+  元の config に `delay_disable` があるときだけ（gf180・OSU035）。無い PDK（SKY130）の出力は変わらない
+- 以前は 3.scan / 5.build で `template_kgn` 側だけが `delay_disable` / `d000` になり、bufz / invz が
+  `unique template ... is not exist` で止まった
+- gf180 も本ツールで template を作る（PEX で max_cap を測る、`index_1` は等比級数）。`docs/SPEC_make_templates.md` §8
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。
