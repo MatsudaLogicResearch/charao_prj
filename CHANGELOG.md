@@ -135,6 +135,24 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   `unique template ... is not exist` で止まった
 - gf180 も本ツールで template を作る（PEX で max_cap を測る、`index_1` は等比級数）。`docs/SPEC_make_templates.md` §8
 
+### const：境界を二分で探す `sim_const_search`（ISS-00369）
+
+- 新しいキー `sim_const_search`（既定 `"bisect"`）。const（setup / hold / recovery / removal、LAT の removal を含む）の
+  境界を `sim_segment_timestep_min` の格子の上で二分に詰める。従来の段ごとの線形スキャン（1 点 34〜50 回）が
+  13〜16 回になる（疑似の判定 1000 通りで、結果の点は線形と全件一致。`tests/test_const_search.py`）
+- 探索範囲の端がおかしい（pass 側の端が fail、fail 側の端が pass）ときは境界が範囲の外なので、エラーで止める。
+  線形は pass 側の端が fail でも 0 を返して進んでいた
+- maxstep（`const_tmax` > 0 のとき）は、今の幅に見合う線形の段の刻みで決める（幅 12 ns → 1 ns、1.2 ns → 100 ps）。
+  d0 を取る点は従来どおり `const_tmax`
+- sim のファイル名は `_b000` から。最後に `[INFO] const_search bisect … sims=<回数>` を出す
+- bisect の fail 側の端は、制約信号と CLK を fail の順に `const_fail_margin`（新しいキー、単位 time_unit、既定 3.0）だけ
+  離した位置（setup / recovery：CLK の終了 ＝ 制約信号の開始 − α、hold：CLK の開始 ＝ D の終了 ＋ α、
+  removal：CLK の開始 ＝ 解放の終了 ＋ α。FF / LAT 共通）。従来の hold の端（D の終了 ＋ CLK の slew 2 本分）は
+  LAT で境界の手前にあり（orig の hold は負、gf180 の最大 −1.672 ns）、線形は端の先 0.1〜0.5 ns を黙って探していた
+- FF / LAT の removal で、判定窓（`_t_clk4` から `_t_clk5` ＋ 10 ns）が `tsim_end` を超える点はエラーで止める。
+  ngspice は窓が sim の外でも MAX / MIN を 0 で返し、黙って pass になる（LAT の removal の従来の端 0 で起きていた）
+- `"linear"` で従来の方式に戻せる。min_pulse_width は対象外（従来どおり）
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。

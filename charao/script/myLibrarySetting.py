@@ -235,6 +235,18 @@ class MyLibrarySetting(BaseModel):
   sim_segment_timestep_start : float = 1.0
   sim_segment_timestep_ratio : float = 0.1
   sim_segment_timestep_min   : float = 0.001
+  #--- ISS-00369（2026-12-31 ダーマツ承認）: const（setup / hold / recovery / removal）の境界の探し方。
+  #   "bisect"（既定）＝ sim_segment_timestep_min の格子の上で二分に詰める（1 点 13〜16 回）。
+  #     探索範囲の端がおかしい（pass 側の端が fail、 fail 側の端が pass）ときはエラーで止める。
+  #   "linear" ＝ 従来の段ごとの線形スキャン（1 点 34〜50 回。 pass 側の端が fail でも 0 を返して進む）。
+  #   min_pulse_width は対象外（従来どおり）。
+  sim_const_search           : str   = "bisect"
+  #--- ISS-00369（2026-12-31 ダーマツ承認）: bisect の fail 側の端の余裕 α [time_unit]。 制約信号と CLK を
+  #   fail の順に α だけ離した位置を端にする（setup / recovery：CLK の終了 ＝ 制約信号の開始 − α、
+  #   hold：CLK の開始 ＝ D の終了 ＋ α、 removal：CLK の開始 ＝ 解放の終了 ＋ α）。 FF / LAT 共通。
+  #   orig の const の負の側の最大（gf180：hold −1.672 ns）を含む大きさにする。 端が pass ならエラーで止まる。
+  #   linear では使わない（従来の端のまま）。 0 以下はエラー。
+  const_fail_margin          : float = 3.0
   sim_time_const_threshold   : float = 0.001   #-- ISS-00364 で廃止（古い config を読めるよう残す。値は使わない）
   sim_time_end_extent        : int   = 10    ;#
   sim_tsim_end4hold          : float = 50.0
@@ -323,6 +335,15 @@ class MyLibrarySetting(BaseModel):
     #-- ISS-00365: 許容量が 0 以下だと sim の揺れだけで fail になる
     if not (self.const_degrade_time > 0.0):
       raise ValueError(f"[ERROR] ISS-00365: const_degrade_time must be > 0 (got {self.const_degrade_time})")
+    return self
+
+  @model_validator(mode='after')
+  def _check_sim_const_search(self):
+    #-- ISS-00369: 探し方は bisect / linear のどちらか
+    if self.sim_const_search not in ("bisect", "linear"):
+      raise ValueError(f"[ERROR] ISS-00369: sim_const_search must be bisect or linear (got {self.sim_const_search})")
+    if not (self.const_fail_margin > 0.0):
+      raise ValueError(f"[ERROR] ISS-00369: const_fail_margin must be > 0 (got {self.const_fail_margin})")
     return self
 
   def print_variable(self):

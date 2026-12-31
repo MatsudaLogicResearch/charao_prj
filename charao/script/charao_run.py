@@ -29,6 +29,7 @@ from .myLogicCell            import MyLogicCell             as Mlc
 from .myExpectCell           import MyExpectCell            as Mec
 from .myTbParam              import MyTbParam               as Mtp
 from .myFunc import my_exit
+from .const_search import bisect_boundary, SearchError   # ISS-00369
 
 
 #==============================================================================
@@ -1450,6 +1451,20 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
       seg_end    = param.tsweep_for_clk4_at(
                      max((param.t_init3 + param.t_in0) / 2, param.t_init3 + _CONST_OFS_MARGIN))
 
+    #-- ISS-00369（2026-12-31 ダーマツ承認）: bisect では fail 側の端を、 制約信号と CLK が fail の順に
+    #   const_fail_margin（α）だけ離れた位置にする（FF / LAT 共通）。 α は orig の const の負の側の最大
+    #   （gf180：hold −1.672 latq_4、 recovery −1.316、 removal −0.969、 setup −0.765 ns）を含む大きさにする。
+    #   従来の hold の端（D の終了 ＋ CLK の slew 2 本分）は LAT で境界の手前にあり、 端が pass になった。
+    #   setup / recovery：CLK の終了 ＝ 制約信号（D / 解放）の開始 − α（_t_init3 ＋ マージンより前には置かない）
+    #   hold             ：CLK の開始 ＝ D の終了 ＋ α
+    if h.mls.sim_const_search == "bisect":
+      _alpha = h.mls.const_fail_margin * h.mls.time_mag
+      if is_hold:
+        seg_end = param.tsweep_for_clk4_at(param.t_in1 + _alpha)
+      else:
+        _c0 = param.t_rel0 if is_async else param.t_in0
+        seg_end = param.tsweep_for_clk4_at(max(_c0 - _alpha - param.tslew_clk, param.t_init3 + _CONST_OFS_MARGIN))
+
     direction  = 1.0 if seg_end >= seg_start else -1.0   # 掃引向き（pass→fail）
 
     ratio      = h.mls.sim_segment_timestep_ratio
@@ -1580,86 +1595,113 @@ def runSpiceConstSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slope
     _ms_base  = param.maxstep
     _ms_floor = _const_ms_floor(h.mls)
 
-    cnt=0
-    while segstep>= segstep_min:
-      cnt=cnt+1
-      tsweep_list=np.arange(seg_start, seg_end, direction*segstep)
-      #-- ISS-00364（2026-12-26 ダーマツ指示）: 段ごとの maxstep（_const_level_maxstep）。 無効時は従来の maxstep。
-      _ms_level = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
-      print(f"  [INFO] const_level {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
-            f" lvl={cnt} segstep={segstep:.3g} maxstep={_ms_level:.3g}")
+    #-- ISS-00369: 1 点の sim と判定。 戻り値 (fail, const_last)。 linear / bisect で共用する。
+    #   d0（掃引の最初の点の judge_dly）と tsim_end は呼ぶたびに更新する（従来のループと同じ）。
+    def _run_point(tsweep, ms, tag):
+      nonlocal d0, tsim_end
+      spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_{tag}")
+      param.maxstep = ms
+      param.tsweep_clk = tsweep
+      param.tsim_end   = tsim_end
+      param.tpulse_clk = tsim_end
+      param.compute_timing()
+      ## ISS-00152: pass 側（Q 無遷移が成功＝ICG の E/TE fall setup、 LAT hold 等）は prop_clk_out が
+      ##   不成立で autostop が効かず、 tsim_end=1µs を極小 timestep で走る擬似ハングになる。
+      ##   判定情報（prop/dly/グリッチ）は CLK edge 直後に集中するため、 tsim_end を毎反復
+      ##   既知時刻に短縮する（autostop 成立ケースは元々それ以前に停止、 結果不変）。
+      ##   hold は D 戻り（t_in1/t_rel1）が closure の後に来るため max で含める（切り落とすと
+      ##   dly_clk_in 不成立＝値が出ない。 latrsnq (9,9) で実測）。
+      param.tsim_end   = _quantize_tsim_end(max(param.t_clk5, param.t_in1, param.t_rel1) + 3e-9)
+      param.tpulse_clk = param.tsim_end
+      param.compute_timing()
 
-      #-- search const(degradation): prop_clk_out が公称から閾値超え劣化したら境界
-      for id,tsweep in enumerate(tsweep_list):
-        spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_s{cnt*100+id}")
+      rslt=genFileLogic_Const1x(targetHarness=h, spicef=spicefo, param=param)
 
-        #-- ISS-00364（2026-12-26 ダーマツ指示）: 1 回目（d0 を取る点）は精度の下限、 以降は段の maxstep
-        param.maxstep = _ms_floor if (cnt == 1 and id == 0 and _ms_mode) else _ms_level
-        param.tsweep_clk = tsweep
-        param.tsim_end   = tsim_end
-        param.tpulse_clk = tsim_end
-        param.compute_timing()
-        ## ISS-00152: pass 側（Q 無遷移が成功＝ICG の E/TE fall setup、 LAT hold 等）は prop_clk_out が
-        ##   不成立で autostop が効かず、 tsim_end=1µs を極小 timestep で走る擬似ハングになる。
-        ##   判定情報（prop/dly/グリッチ）は CLK edge 直後に集中するため、 tsim_end を毎反復
-        ##   既知時刻に短縮する（autostop 成立ケースは元々それ以前に停止、 結果不変）。
-        ##   hold は D 戻り（t_in1/t_rel1）が closure の後に来るため max で含める（切り落とすと
-        ##   dly_clk_in 不成立＝値が出ない。 latrsnq (9,9) で実測）。
-        param.tsim_end   = _quantize_tsim_end(max(param.t_clk5, param.t_in1, param.t_rel1) + 3e-9)
-        param.tpulse_clk = param.tsim_end
-        param.compute_timing()
+      const_last=rslt["setup"]   # = dly（_dly_key 経由で setup/hold/recovery を切替済）
 
-        rslt=genFileLogic_Const1x(targetHarness=h, spicef=spicefo, param=param)
+      if is_hold and is_lat:
+        #- ISS-00153: 保持型 hold（LAT/ICG）は電圧化け判定（removal と同方式）。
+        #   閉じた後の観測ノード（vout_infos 適用可）が保持値から動いたら fail。
+        #   arc[0] の意味: "0"/"r"=保持 L（違反で上昇）、 "1"/"f"=保持 H（違反で下降）。
+        _held_o = arc_oirc[0]
+        if   (_held_o in ("0","r")) and (threshold_low  < rslt["vlt_max"]):
+          return (True, const_last)
+        elif (_held_o in ("1","f")) and (threshold_high > rslt["vlt_min"]):
+          return (True, const_last)
+      elif is_icg_setup_vlt:
+        #- ISS-00364(3): ICG の E/TE fall の setup（Q にパルスが出ないのが成功）は出力 Q の電圧で判定する。
+        #   保持値は CLK の能動エッジで決まる：rise（icgtp、 Q=CLK&IQ）は L を保持、
+        #   fall（icgtn、 Q=CLKN|!IQ）は H を保持。 閾値は LAT / ICG の hold と同じ。
+        if   (arc_oirc[3] == "r") and (threshold_low  < rslt["vlt_max"]):
+          return (True, const_last)
+        elif (arc_oirc[3] == "f") and (threshold_high > rslt["vlt_min"]):
+          return (True, const_last)
+      else:
+        #- ISS-00364: 劣化で判定する（orig・市販ツールと同じ考え方）。 threshold は 50%。
+        #  judge_dly は FF が CLK 50% -> Q 50%、 LAT の setup / recovery が 制約信号 50% -> Q 50%、
+        #  ICG の E/TE rise の setup が CLK 50% -> 出力 Q 50%（ISS-00364 の 3。 内部ノード QD は使わない）。
+        #  基準 d0 = 掃引の最初の点（制約信号を CLK から十分離した pass 側）の judge_dly。
+        #  fail = judge_dly > d0 + 許容量。
+        #  ISS-00227(A) の TRIG 10%/90%・running-min・絶対値上限は、 閾値を ns で持ったための
+        #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 abs() も使わない（ISS-00364 の 6）。
+        #  許容量 = const_degrade_time（時間の固定値。 d0 に比例させると精度が d0 で変わる＝ISS-00365）。
+        #  judge_dly が取れない点（既定値 1 秒）は d0 + 許容量 を必ず超えるので fail になる。
+        prop_last = float(rslt["judge_dly"])
+        if d0 is None:
+          if not (prop_last < 1.0):   #-- 1.0 = 未取得の既定値（d0 は 0 以下もあり得る）
+            raise RuntimeError(f"[ERROR] ISS-00364: 基準の judge_dly（FF は CLK->Q、 LAT は D->Q）が取れません: {spicefo}")
+          d0 = prop_last
+        if prop_last > d0 + allow:
+          return (True, const_last)
 
+      tsim_end=rslt["chg_out"] + 10e-9
+      return (False, const_last)
 
-        const_last=rslt["setup"]   # = dly（_dly_key 経由で setup/hold/recovery を切替済）
-
-        if is_hold and is_lat:
-          #- ISS-00153: 保持型 hold（LAT/ICG）は電圧化け判定（removal と同方式）。
-          #   閉じた後の観測ノード（vout_infos 適用可）が保持値から動いたら fail。
-          #   arc[0] の意味: "0"/"r"=保持 L（違反で上昇）、 "1"/"f"=保持 H（違反で下降）。
-          _held_o = arc_oirc[0]
-          if   (_held_o in ("0","r")) and (threshold_low  < rslt["vlt_max"]):
-            break
-          elif (_held_o in ("1","f")) and (threshold_high > rslt["vlt_min"]):
-            break
-        elif is_icg_setup_vlt:
-          #- ISS-00364(3): ICG の E/TE fall の setup（Q にパルスが出ないのが成功）は出力 Q の電圧で判定する。
-          #   保持値は CLK の能動エッジで決まる：rise（icgtp、 Q=CLK&IQ）は L を保持、
-          #   fall（icgtn、 Q=CLKN|!IQ）は H を保持。 閾値は LAT / ICG の hold と同じ。
-          if   (arc_oirc[3] == "r") and (threshold_low  < rslt["vlt_max"]):
-            break
-          elif (arc_oirc[3] == "f") and (threshold_high > rslt["vlt_min"]):
-            break
+    if h.mls.sim_const_search == "bisect":
+      #-- ISS-00369（2026-12-31 ダーマツ承認）: 同じ格子（seg_start + k × segstep_min）の上で二分に詰める。
+      #   1 回目（d0 を取る点）は精度の下限、 以降は今の幅に見合う段の maxstep（segstep_equiv）。
+      #   両端のどちらかがおかしい（pass 側の端が fail、 fail 側の端が pass）ときは探索失敗でエラー終了。
+      def _probe(t, seq, n):
+        if _ms_mode:
+          _ms = _ms_floor if n == 0 else _const_level_maxstep(seq, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls)
         else:
-          #- ISS-00364: 劣化で判定する（orig・市販ツールと同じ考え方）。 threshold は 50%。
-          #  judge_dly は FF が CLK 50% -> Q 50%、 LAT の setup / recovery が 制約信号 50% -> Q 50%、
-          #  ICG の E/TE rise の setup が CLK 50% -> 出力 Q 50%（ISS-00364 の 3。 内部ノード QD は使わない）。
-          #  基準 d0 = 掃引の最初の点（制約信号を CLK から十分離した pass 側）の judge_dly。
-          #  fail = judge_dly > d0 + 許容量。
-          #  ISS-00227(A) の TRIG 10%/90%・running-min・絶対値上限は、 閾値を ns で持ったための
-          #  細工で、 判定の基準を誤らせていた（ISS-00326 / 00364）。 abs() も使わない（ISS-00364 の 6）。
-          #  許容量 = const_degrade_time（時間の固定値。 d0 に比例させると精度が d0 で変わる＝ISS-00365）。
-          #  judge_dly が取れない点（既定値 1 秒）は d0 + 許容量 を必ず超えるので fail になる。
-          prop_last = float(rslt["judge_dly"])
-          if d0 is None:
-            if not (prop_last < 1.0):   #-- 1.0 = 未取得の既定値（d0 は 0 以下もあり得る）
-              raise RuntimeError(f"[ERROR] ISS-00364: 基準の judge_dly（FF は CLK->Q、 LAT は D->Q）が取れません: {spicefo}")
-            d0 = prop_last
-          if prop_last > d0 + allow:
+          _ms = _ms_base
+        _fail, _v = _run_point(t, _ms, f"b{n:03d}")
+        return (not _fail, _v)
+      try:
+        tsweep_pass, const_pass, _n = bisect_boundary(seg_start, seg_end, segstep_min, _probe, segstep, ratio)
+      except SearchError as e:
+        print(f"{e} : {spicef}_c{index1_slope_const}_r{index2_slope_rel}")
+        my_exit()
+      print(f"  [INFO] const_search bisect {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
+            f" sims={_n} t_pass={tsweep_pass:.6e}")
+    else:
+      cnt=0
+      while segstep>= segstep_min:
+        cnt=cnt+1
+        tsweep_list=np.arange(seg_start, seg_end, direction*segstep)
+        #-- ISS-00364（2026-12-26 ダーマツ指示）: 段ごとの maxstep（_const_level_maxstep）。 無効時は従来の maxstep。
+        _ms_level = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+        print(f"  [INFO] const_level {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
+              f" lvl={cnt} segstep={segstep:.3g} maxstep={_ms_level:.3g}")
+
+        #-- search const(degradation): prop_clk_out が公称から閾値超え劣化したら境界
+        for id,tsweep in enumerate(tsweep_list):
+          #-- ISS-00364（2026-12-26 ダーマツ指示）: 1 回目（d0 を取る点）は精度の下限、 以降は段の maxstep
+          _ms = _ms_floor if (cnt == 1 and id == 0 and _ms_mode) else _ms_level
+          _fail, const_last = _run_point(tsweep, _ms, f"s{cnt*100+id}")
+          if _fail:
             break
+          tsweep_pass=tsweep
+          const_pass =const_last
 
-        tsim_end=rslt["chg_out"] + 10e-9
-        tsweep_pass=tsweep
-        const_pass =const_last
+        if segstep <= segstep_min:
+          break;
 
-      if segstep <= segstep_min:
-        break;
-
-      segstep_old=segstep
-      segstep    =segstep*ratio
-      seg_start = tsweep_pass - 2.0*direction*segstep      # pass 側へ戻す
-      seg_end   = tsweep_pass + 1.0*direction*segstep_old  # fail 側へ進める
+        segstep_old=segstep
+        segstep    =segstep*ratio
+        seg_start = tsweep_pass - 2.0*direction*segstep      # pass 側へ戻す
+        seg_end   = tsweep_pass + 1.0*direction*segstep_old  # fail 側へ進める
 
     #-- result
     with h._lock:
@@ -1900,6 +1942,9 @@ def runSpiceRemovalSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
     #-- removal: 制約信号 = VREL(async 解放 t_rel0) 基準で CLK を掃引
     seg_start  = param.tsweep_for_clk4_at(param.t_rel0) - 0.5*(param.t_rel0 - param.t_init3) - param.tslew_clk
     seg_end    = 0
+    #-- ISS-00369（2026-12-31 ダーマツ承認）: bisect では fail 側の端を「CLK の開始 ＝ 解放の終了 ＋ const_fail_margin」にする。
+    if h.mls.sim_const_search == "bisect":
+      seg_end = param.tsweep_for_clk4_at(param.t_rel1 + h.mls.const_fail_margin * h.mls.time_mag)
 
     ratio      = h.mls.sim_segment_timestep_ratio
     threshold_high  = h.mls.hold_meas_high_threshold * h.mls.vdd_voltage
@@ -1916,78 +1961,108 @@ def runSpiceRemovalSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
     _ms_mode = _const_ms_mode(h.mls)
     _ms_base = param.maxstep
 
-    cnt=0
-    while segstep>= segstep_min:
-      cnt=cnt+1
-      param.maxstep = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+    #-- ISS-00369: 1 点の sim と判定。 戻り値 (fail, hold_last)。 linear / bisect で共用する。
+    def _run_point(tsweep, tag):
+      spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_{tag}")
 
-      tsweep_list=np.arange(seg_start, seg_end, segstep)
+      #-- ISS-00080: param を更新して genFileLogic に渡す（hold は tsweep 正方向）
+      param.tsweep_clk = tsweep * 1.0
+      param.compute_timing()
+      ## ISS-00328(2026-09-09): tsim_end を掃引ごとに再計算する。
+      ##   従来はループ外（本関数の冒頭 `tsim_end = param.t_clk5+10E-9`）で 1 回だけ計算して
+      ##   いたため、掃引で t_clk4/t_clk5 が前へ動いても tsim_end が追随せず、判定窓
+      ##   （jp2:433-434 の judge_vlt_max/min ＝ _t_clk4 .. _t_clk5+10ns）より最大 13 ns 長い
+      ##   平坦テールが残っていた（gf180 dffnrnq_1 c=4.0 x r=4.0 で窓 26.799..41.799 ns に対し
+      ##   tsim_end=55.06 ns）。
+      ##   ⚠ MAX/MIN の .MEASURE は autostop を無効化する（jp2:398）ので必ず tstop まで走る。
+      ##   平坦テールでは理想源の枝電流が台形法の ringing（1 ステップごとに符号反転。実測
+      ##   i(vclk) が +7.035e-11 / -7.042e-11 を交互、末尾 100 点で 99 回反転）を続け、
+      ##   終端着地で LTE が破れて `Timestep too small` になる（gf180 フルグリッドで 11 件）。
+      ##   runSpiceConstSingle（setup/hold/recovery）は ISS-00152 で既に毎反復更新しており、
+      ##   removal だけ取り残されていた。判定窓は tsim_end に依存しないので値は変わらない。
+      ##   ⚠ runSpiceLatHoldSingle(2069) も同じ構造だが、今回 LAT は failure 0 件のため未修正。
+      ## ⚠⚠ max() に t_rel1 を必ず含めること（2026-09-09 ダーマツ指摘）。
+      ##   removal は MAX/MIN の .MEASURE を 2 組出す：
+      ##     judge_vlt_max/min = _t_clk4 .. _t_clk5+10ns   （jp2:433-434）
+      ##     o_max_v / o_min_v = _t_rel0 .. _t_rel1+10ns   （jp2:495-496、meas_o_max_min==1）
+      ##   掃引で前へ動くのは t_clk4/t_clk5 だけで **t_rel1 は動かない**。そのため
+      ##   `t_clk5 + 10ns` だけで tsim_end を決めると、探索が進むほど tstop が縮んで
+      ##   o_max_v の窓が tstop を超え、**measure 未完了のまま終端に着地して abort** する
+      ##   （実測 s404 で +1.75 ns 超過 / s408 で +0.55 ns 超過。failure が 11 → 46 件に増えた）。
+      param.tsim_end   = _quantize_tsim_end(max(param.t_clk5, param.t_rel1) + 10E-9)
+      param.tpulse_clk = param.tsim_end
+      param.compute_timing()
 
-      #-- search hold and check v_
-      for id,tsweep in enumerate(tsweep_list):
+      #-- ISS-00369: 判定窓（_t_clk4 .. _t_clk5+10ns）が sim の外に出ると、 ngspice は MAX/MIN を 0 で返し
+      #   （エラーにならない）、 黙って pass になる。 LAT の removal は tsim_end を固定する（ISS-00328）ので起こりうる。
+      if param.t_clk5 + 10e-9 > param.tsim_end + 1e-15:   #-- 1e-15：tsim_end の格子丸め（_quantize_tsim_end）の桁落ち分
+        print(f"[ERROR] ISS-00369: 判定窓の終わり {param.t_clk5 + 10e-9:.6e} が tsim_end {param.tsim_end:.6e} を超える : {spicefo}")
+        my_exit()
 
-        spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_s{cnt*100+id}")
+      rslt=genFileLogic_Removal1x(targetHarness=h, spicef=spicefo, param=param)
 
-        #-- ISS-00080: param を更新して genFileLogic に渡す（hold は tsweep 正方向）
-        param.tsweep_clk = tsweep * 1.0
-        param.compute_timing()
-        ## ISS-00328(2026-09-09): tsim_end を掃引ごとに再計算する。
-        ##   従来はループ外（本関数の冒頭 `tsim_end = param.t_clk5+10E-9`）で 1 回だけ計算して
-        ##   いたため、掃引で t_clk4/t_clk5 が前へ動いても tsim_end が追随せず、判定窓
-        ##   （jp2:433-434 の judge_vlt_max/min ＝ _t_clk4 .. _t_clk5+10ns）より最大 13 ns 長い
-        ##   平坦テールが残っていた（gf180 dffnrnq_1 c=4.0 x r=4.0 で窓 26.799..41.799 ns に対し
-        ##   tsim_end=55.06 ns）。
-        ##   ⚠ MAX/MIN の .MEASURE は autostop を無効化する（jp2:398）ので必ず tstop まで走る。
-        ##   平坦テールでは理想源の枝電流が台形法の ringing（1 ステップごとに符号反転。実測
-        ##   i(vclk) が +7.035e-11 / -7.042e-11 を交互、末尾 100 点で 99 回反転）を続け、
-        ##   終端着地で LTE が破れて `Timestep too small` になる（gf180 フルグリッドで 11 件）。
-        ##   runSpiceConstSingle（setup/hold/recovery）は ISS-00152 で既に毎反復更新しており、
-        ##   removal だけ取り残されていた。判定窓は tsim_end に依存しないので値は変わらない。
-        ##   ⚠ runSpiceLatHoldSingle(2069) も同じ構造だが、今回 LAT は failure 0 件のため未修正。
-        ## ⚠⚠ max() に t_rel1 を必ず含めること（2026-09-09 ダーマツ指摘）。
-        ##   removal は MAX/MIN の .MEASURE を 2 組出す：
-        ##     judge_vlt_max/min = _t_clk4 .. _t_clk5+10ns   （jp2:433-434）
-        ##     o_max_v / o_min_v = _t_rel0 .. _t_rel1+10ns   （jp2:495-496、meas_o_max_min==1）
-        ##   掃引で前へ動くのは t_clk4/t_clk5 だけで **t_rel1 は動かない**。そのため
-        ##   `t_clk5 + 10ns` だけで tsim_end を決めると、探索が進むほど tstop が縮んで
-        ##   o_max_v の窓が tstop を超え、**measure 未完了のまま終端に着地して abort** する
-        ##   （実測 s404 で +1.75 ns 超過 / s408 で +0.55 ns 超過。failure が 11 → 46 件に増えた）。
-        param.tsim_end   = _quantize_tsim_end(max(param.t_clk5, param.t_rel1) + 10E-9)
-        param.tpulse_clk = param.tsim_end
-        param.compute_timing()
+      #-- get result
+      hold_last =rslt["hold"]
 
-        rslt=genFileLogic_Removal1x(targetHarness=h, spicef=spicefo, param=param)
+      #- removal 違反検出（ISS-00138）：Q は reset/set 値を保持するのが正常。
+      #   arc_o="r"（Q=L 保持期待）→ vlt_min>threshold_low で fail / arc_o="f"（Q=H 保持期待）→ vlt_max<threshold_high で fail。
+      if   (arc_o=="r" ) and (threshold_low  < rslt["vlt_max"]):
+        return (True, hold_last)
+      elif (arc_o=="f" ) and (threshold_high > rslt["vlt_min"]):
+        return (True, hold_last)
+      return (False, hold_last)
 
-        #-- get result
-        hold_last =rslt["hold"]
+    if h.mls.sim_const_search == "bisect":
+      #-- ISS-00369（2026-12-31 ダーマツ承認）: 同じ格子（seg_start + k × segstep_min）の上で二分に詰める。
+      #   両端のどちらかがおかしい（pass 側の端が fail、 fail 側の端が pass）ときは探索失敗でエラー終了。
+      def _probe(t, seq, n):
+        #-- removal は電圧判定（d0 なし）なので 1 回目も段の maxstep（seq = sim_segment_timestep_start）
+        _ms = _const_level_maxstep(seq, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
+        param.maxstep = _ms
+        _fail, _v = _run_point(t, f"b{n:03d}")
+        return (not _fail, _v)
+      try:
+        tsweep_pass, hold_pass, _n = bisect_boundary(seg_start, seg_end, segstep_min, _probe, segstep, ratio)
+      except SearchError as e:
+        print(f"{e} : {spicef}_c{index1_slope_const}_r{index2_slope_rel}")
+        my_exit()
+      print(f"  [INFO] const_search bisect {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
+            f" sims={_n} t_pass={tsweep_pass:.6e}")
+    else:
+      cnt=0
+      while segstep>= segstep_min:
+        cnt=cnt+1
+        param.maxstep = _const_level_maxstep(segstep, min(index1_slope_const, index2_slope_rel) * h.mls.time_mag, h.mls) if _ms_mode else _ms_base
 
-        #- removal 違反検出（ISS-00138）：Q は reset/set 値を保持するのが正常。
-        #   arc_o="r"（Q=L 保持期待）→ vlt_min>threshold_low で fail / arc_o="f"（Q=H 保持期待）→ vlt_max<threshold_high で fail。
-        if   (arc_o=="r" ) and (threshold_low  < rslt["vlt_max"]):
+        tsweep_list=np.arange(seg_start, seg_end, segstep)
+
+        #-- search hold and check v_
+        for id,tsweep in enumerate(tsweep_list):
+
+          _fail, hold_last = _run_point(tsweep, f"s{cnt*100+id}")
+          if _fail:
             break
-        elif (arc_o=="f" ) and (threshold_high > rslt["vlt_min"]):
-            break
 
-        #- keep successfull result
-        tsweep_pass=tsweep
-        hold_pass  =hold_last
+          #- keep successfull result
+          tsweep_pass=tsweep
+          hold_pass  =hold_last
 
-      #--
-      #if tstep <= tstep_min:
-      if segstep <= segstep_min:
-        break
+        #--
+        #if tstep <= tstep_min:
+        if segstep <= segstep_min:
+          break
       
-      #-- update step/list range
-      #tstep_old=tstep
-      #tstep    =tstep*ratio
-      segstep_old=segstep
-      segstep    =segstep*ratio
+        #-- update step/list range
+        #tstep_old=tstep
+        #tstep    =tstep*ratio
+        segstep_old=segstep
+        segstep    =segstep*ratio
 
-      #seg_start = tsweep_pass - 1.0*tstep_old
-      #seg_start = tsweep_pass - 2*tstep
-      #seg_end   = tsweep_pass + 1.0*tstep_old
-      seg_start = tsweep_pass - 2*segstep
-      seg_end   = tsweep_pass + 1.0*segstep_old
+        #seg_start = tsweep_pass - 1.0*tstep_old
+        #seg_start = tsweep_pass - 2*tstep
+        #seg_end   = tsweep_pass + 1.0*tstep_old
+        seg_start = tsweep_pass - 2*segstep
+        seg_end   = tsweep_pass + 1.0*segstep_old
 
     #
     #print(f"tstep={tstep}, tsweep={tsweep_pass}, setup/hold={setup_pass}/{hold_pass}")
@@ -2213,6 +2288,10 @@ def runSpiceLatHoldSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
   with poolg_sema:
     seg_start  = param.tsweep_for_clk4_at((param.t_init3 + param.t_in0) / 2)
     seg_end    = 0
+    #-- ISS-00369（2026-12-31 ダーマツ承認）: bisect では fail 側の端を「CLK の開始 ＝ 解放の終了 ＋ const_fail_margin」にする。
+    #   従来の 0 は CLK が tsim_end の外に出て判定窓が sim に入らず、 MAX/MIN が 0 で返って pass になっていた。
+    if h.mls.sim_const_search == "bisect":
+      seg_end = param.tsweep_for_clk4_at(param.t_rel1 + h.mls.const_fail_margin * h.mls.time_mag)
 
     ratio      = h.mls.sim_segment_timestep_ratio
     threshold_high  = h.mls.hold_meas_high_threshold * h.mls.vdd_voltage
@@ -2224,56 +2303,84 @@ def runSpiceLatHoldSingle(poolg_sema, targetHarness:Mcar, spicef:str, index1_slo
 
     segstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
 
-    cnt=0
-    while segstep>= segstep_min:
-      cnt=cnt+1
+    #-- ISS-00369: 1 点の sim と判定。 戻り値 (fail, hold_last)。 linear / bisect で共用する。
+    def _run_point(tsweep, tag):
+      spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_{tag}")
 
-      tsweep_list=np.arange(seg_start, seg_end, segstep)
+      #-- ISS-00080: param を更新して genFileLogic に渡す（hold は tsweep 正方向）
+      param.tsweep_clk = tsweep * 1.0
+      param.compute_timing()
+      ## ISS-00328(2026-09-09): ⚠ ここで tsim_end を掃引ごとに再計算してはいけない。
+      ##   `param.tpulse_rel` は compute_timing() で **t_clk4 の上流**にある
+      ##   （t_rel2 = t_rel1 + tpulse_rel → t_rel3 → t_clk4 → t_clk5、myTbParam.py:426-439）。
+      ##   tsim_end を tpulse_rel に代入し直すと tpulse_rel → t_clk5 → tsim_end → tpulse_rel の
+      ##   帰還ループになり、掃引 1 ステップごとに tstop と t_clk4 が単調に伸び続ける。
+      ##   結果、掃引していないのに CLK エッジが動き・VREL パルス幅が変わり・判定窓の両端が
+      ##   動くため、探索が収束先を見失う（run_y_rem で実証）。
+      ##   removal 側（runSpiceRemovalSingle の掃引ループ）で同じことをして無害なのは、
+      ##   代入先が **t_clk6 の下流**である `tpulse_clk` だから。**上流に代入するな**、が教訓。
 
-      #-- search hold and check v_
-      for id,tsweep in enumerate(tsweep_list):
+      #-- ISS-00369: 判定窓（_t_clk4 .. _t_clk5+10ns）が sim の外に出ると、 ngspice は MAX/MIN を 0 で返し
+      #   （エラーにならない）、 黙って pass になる。 LAT の removal は tsim_end を固定する（ISS-00328）ので起こりうる。
+      if param.t_clk5 + 10e-9 > param.tsim_end + 1e-15:   #-- 1e-15：tsim_end の格子丸め（_quantize_tsim_end）の桁落ち分
+        print(f"[ERROR] ISS-00369: 判定窓の終わり {param.t_clk5 + 10e-9:.6e} が tsim_end {param.tsim_end:.6e} を超える : {spicefo}")
+        my_exit()
 
-        spicefo  = _make_sim_path(f"{spicef}_c{index1_slope_const}_r{index2_slope_rel}_s{cnt*100+id}")
+      rslt=genFileLogic_Removal1x(targetHarness=h, spicef=spicefo, param=param)
 
-        #-- ISS-00080: param を更新して genFileLogic に渡す（hold は tsweep 正方向）
-        param.tsweep_clk = tsweep * 1.0
-        param.compute_timing()
-        ## ISS-00328(2026-09-09): ⚠ ここで tsim_end を掃引ごとに再計算してはいけない。
-        ##   `param.tpulse_rel` は compute_timing() で **t_clk4 の上流**にある
-        ##   （t_rel2 = t_rel1 + tpulse_rel → t_rel3 → t_clk4 → t_clk5、myTbParam.py:426-439）。
-        ##   tsim_end を tpulse_rel に代入し直すと tpulse_rel → t_clk5 → tsim_end → tpulse_rel の
-        ##   帰還ループになり、掃引 1 ステップごとに tstop と t_clk4 が単調に伸び続ける。
-        ##   結果、掃引していないのに CLK エッジが動き・VREL パルス幅が変わり・判定窓の両端が
-        ##   動くため、探索が収束先を見失う（run_y_rem で実証）。
-        ##   removal 側（runSpiceRemovalSingle の掃引ループ）で同じことをして無害なのは、
-        ##   代入先が **t_clk6 の下流**である `tpulse_clk` だから。**上流に代入するな**、が教訓。
+      #-- get result
+      hold_last =rslt["hold"]
 
-        rslt=genFileLogic_Removal1x(targetHarness=h, spicef=spicefo, param=param)
+      #- removal 違反検出（ISS-00138、 LAT も FF と同判定）：Q は reset/set 値を保持するのが正常。
+      #   arc_o="r"（Q=L 保持期待）→ vlt_min>threshold_low で fail / arc_o="f"（Q=H 保持期待）→ vlt_max<threshold_high で fail。
+      if   (arc_o=="r" ) and (threshold_low  < rslt["vlt_max"]):
+        return (True, hold_last)
+      elif (arc_o=="f" ) and (threshold_high > rslt["vlt_min"]):
+        return (True, hold_last)
+      return (False, hold_last)
 
-        #-- get result
-        hold_last =rslt["hold"]
+    if h.mls.sim_const_search == "bisect":
+      #-- ISS-00369（2026-12-31 ダーマツ承認）: 同じ格子（seg_start + k × segstep_min）の上で二分に詰める。
+      #   両端のどちらかがおかしい（pass 側の端が fail、 fail 側の端が pass）ときは探索失敗でエラー終了。
+      def _probe(t, seq, n):
+        #-- LAT の removal は従来も段ごとの maxstep を使っていないので、 maxstep は変えない
+        _fail, _v = _run_point(t, f"b{n:03d}")
+        return (not _fail, _v)
+      try:
+        tsweep_pass, hold_pass, _n = bisect_boundary(seg_start, seg_end, segstep_min, _probe, segstep, ratio)
+      except SearchError as e:
+        print(f"{e} : {spicef}_c{index1_slope_const}_r{index2_slope_rel}")
+        my_exit()
+      print(f"  [INFO] const_search bisect {spicef}_c{index1_slope_const}_r{index2_slope_rel}"
+            f" sims={_n} t_pass={tsweep_pass:.6e}")
+    else:
+      cnt=0
+      while segstep>= segstep_min:
+        cnt=cnt+1
 
-        #- removal 違反検出（ISS-00138、 LAT も FF と同判定）：Q は reset/set 値を保持するのが正常。
-        #   arc_o="r"（Q=L 保持期待）→ vlt_min>threshold_low で fail / arc_o="f"（Q=H 保持期待）→ vlt_max<threshold_high で fail。
-        if   (arc_o=="r" ) and (threshold_low  < rslt["vlt_max"]):
+        tsweep_list=np.arange(seg_start, seg_end, segstep)
+
+        #-- search hold and check v_
+        for id,tsweep in enumerate(tsweep_list):
+
+          _fail, hold_last = _run_point(tsweep, f"s{cnt*100+id}")
+          if _fail:
             break
-        elif (arc_o=="f" ) and (threshold_high > rslt["vlt_min"]):
-            break
 
-        #- keep successfull result
-        tsweep_pass=tsweep
-        hold_pass  =hold_last
+          #- keep successfull result
+          tsweep_pass=tsweep
+          hold_pass  =hold_last
 
-      #--
-      if segstep <= segstep_min:
-        break
+        #--
+        if segstep <= segstep_min:
+          break
 
-      #-- update step/list range
-      segstep_old=segstep
-      segstep    =segstep*ratio
+        #-- update step/list range
+        segstep_old=segstep
+        segstep    =segstep*ratio
 
-      seg_start = tsweep_pass - 2*segstep
-      seg_end   = tsweep_pass + 1.0*segstep_old
+        seg_start = tsweep_pass - 2*segstep
+        seg_end   = tsweep_pass + 1.0*segstep_old
 
     #-- result in targetHarness
     with h._lock:
