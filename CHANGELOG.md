@@ -153,6 +153,19 @@ when 付きの group があれば、`.lib` の default（when 無し）と `.v` 
   ngspice は窓が sim の外でも MAX / MIN を 0 で返し、黙って pass になる（LAT の removal の従来の端 0 で起きていた）
 - `"linear"` で従来の方式に戻せる。min_pulse_width は対象外（従来どおり）
 
+### min_pulse_width も二分で探す（ISS-00369 の続き）
+
+- `sim_const_search="bisect"` のとき、min_pulse_width の平らな部分の幅も `sim_segment_timestep_min` の格子で二分に詰める。
+  pass 側の端は `sim_pulse_max`、fail 側の端は 0（平らな部分 0 のパルス）
+- 0 が pass ならそれを答えにする（sim 2 本で終わる。線形も 0 を候補に入れ、pass ならその値を答えにしていた）。
+  pass 側の端が fail ならエラーで止める（線形は黙って `sim_pulse_max` を返していた）
+- 判定と maxstep は従来どおり。sim のファイル名は `_sl<i>_b000` から
+
+### `num_thread` の 0 以下は最大（ISS-00371）
+
+- `num_thread` が 0 以下なら、実行マシンの `cpu_count − 1` にする。以前は 0 でハング（`Semaphore(0)`）、負で落ちていた
+- gf180 の `config_lib.jsonc` は `0` にした（実行するマシンのコア数に合わせて決まる）
+
 ### PDK の参照を sample_src から /opt/pdk に移す（ISS-00354 の一部）
 
 - `debug_run.sh`：`SRC_DIR` を廃止。`ORIG_LIB` の既定を `/opt/pdk/volare/gf180mcu/...` の orig `.lib` にした。

@@ -15,7 +15,8 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 ###############################################################################
-"""ISS-00369（2026-12-31 ダーマツ承認）: const（setup / hold / recovery / removal）の境界の二分探索。
+"""ISS-00369（2026-12-31 ダーマツ承認）: const（setup / hold / recovery / removal）と
+min_pulse_width（2027-01-01 追加）の境界の二分探索。
 
 従来の探索（sim_const_search="linear"）は、刻みを sim_segment_timestep_start から ratio 倍ずつ
 細かくする段ごとに 1 点ずつ線形に調べ、1 点の値を決めるのに sim を 34〜50 回回していた。
@@ -45,7 +46,8 @@ def segstep_equiv(width:float, grid:float, step_start:float, ratio:float) -> flo
   return max(s, grid)
 
 
-def bisect_boundary(lo:float, hi:float, grid:float, probe, step_start:float, ratio:float):
+def bisect_boundary(lo:float, hi:float, grid:float, probe, step_start:float, ratio:float,
+                    fail_end_pass_ok:bool=False):
   """lo（pass 側の端）から hi（fail 側の端）までを grid の格子で二分に詰め、最後の pass 点を返す。
 
   probe(t, segstep_eq, n) -> (ok:bool, value)
@@ -58,10 +60,19 @@ def bisect_boundary(lo:float, hi:float, grid:float, probe, step_start:float, rat
   戻り値 (t_pass, value_pass, n_sims)：fail の隣の pass 点
   lo が fail、または hi が pass なら、境界が範囲の外＝探索失敗として SearchError を投げる
   （2026-12-31 ダーマツ判断：エラー終了。線形の方式は lo が fail のとき黙って 0 を返していた）。
+
+  fail_end_pass_ok=True のときは、hi が pass なら hi を答えとして返す（SearchError にしない）。
+  min_pulse_width 用（2027-01-01 ダーマツ判断）：hi は「平らな部分 0」の実際に作れる最小のパルスで、
+  範囲の仮の端ではない。線形の方式も 0 を候補に入れ、pass ならその値を答えにしている。
   """
   direction = 1.0 if hi >= lo else -1.0
   nmax      = int(round(abs(hi - lo) / grid))
-  t_of      = lambda k: lo + direction * k * grid
+  def t_of(k):
+    #-- 2027-01-01 ダーマツ判断: 0 になるはずの点は 0.0 にする。 格子（例 0.001 × 1e-9）は 2 進で
+    #   ちょうど表せず、 5 ns − 5000 × 格子 が −8.27e-25 になる。 格子の 1e-6 倍未満は 0 とみなす
+    #   （本物の格子点は格子の整数倍なので巻き込まない）。
+    t = lo + direction * k * grid
+    return 0.0 if abs(t) < grid * 1e-6 else t
 
   n = 0
   ok, v = probe(t_of(0), step_start, n); n += 1
@@ -73,6 +84,8 @@ def bisect_boundary(lo:float, hi:float, grid:float, probe, step_start:float, rat
 
   k_pass, v_pass = 0, v
   ok, v = probe(t_of(nmax), step_start, n); n += 1
+  if ok and fail_end_pass_ok:
+    return (t_of(nmax), v, n)
   if ok:
     raise SearchError(f"[ERROR] ISS-00369: 探索範囲の fail 側の端 t={t_of(nmax):.6e} が pass"
                       f"（pass 側の端 t={lo:.6e}）。境界が範囲の外にある")

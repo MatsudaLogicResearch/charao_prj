@@ -239,7 +239,8 @@ class MyLibrarySetting(BaseModel):
   #   "bisect"（既定）＝ sim_segment_timestep_min の格子の上で二分に詰める（1 点 13〜16 回）。
   #     探索範囲の端がおかしい（pass 側の端が fail、 fail 側の端が pass）ときはエラーで止める。
   #   "linear" ＝ 従来の段ごとの線形スキャン（1 点 34〜50 回。 pass 側の端が fail でも 0 を返して進む）。
-  #   min_pulse_width は対象外（従来どおり）。
+  #   min_pulse_width も同じ切り替えに従う（2027-01-01 追加）。 pass 側の端 = sim_pulse_max、 fail 側の端 = 0
+  #   （平らな部分 0）。 0 が pass ならそれを答えにする（エラーにしない。 線形も 0 を候補に入れている）。
   sim_const_search           : str   = "bisect"
   #--- ISS-00369（2026-12-31 ダーマツ承認）: bisect の fail 側の端の余裕 α [time_unit]。 制約信号と CLK を
   #   fail の順に α だけ離した位置を端にする（setup / recovery：CLK の終了 ＝ 制約信号の開始 − α、
@@ -325,7 +326,11 @@ class MyLibrarySetting(BaseModel):
   def _clamp_num_thread_to_cpu(self):
     cpu = os.cpu_count() or 1
     limit = max(1, cpu - 1)   # cpu_count - 1 を上限、 1 つは汎用処理用に残す（max 1）
-    if self.num_thread > limit:
+    #-- ISS-00371: 0 以下は「最大（cpu_count-1）」。 以前は 0 で Semaphore(0) のハング、 負で ValueError だった
+    if self.num_thread <= 0:
+      print(f"[INFO] num_thread={self.num_thread} -> max (cpu_count-1)={limit} (cpu_count={cpu})")
+      object.__setattr__(self, 'num_thread', limit)
+    elif self.num_thread > limit:
       print(f"[INFO] num_thread={self.num_thread} clamped to (cpu_count-1)={limit} (cpu_count={cpu})")
       object.__setattr__(self, 'num_thread', limit)
     return self

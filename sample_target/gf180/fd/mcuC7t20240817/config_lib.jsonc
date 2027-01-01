@@ -169,7 +169,8 @@
 //--- simulator settings
   ,"simulator"  : "ngspice"
   ,"runsim"     : "true"
-  ,"num_thread" : 4
+//--- ISS-00371: 0 以下 = 最大（実行マシンの cpu_count-1）。 正の値は cpu_count-1 を上限に抑える
+  ,"num_thread" : 0
 //--- ISS-00230: 有効桁。 .lib / doc の出力桁に加え、 maxstep(=.tran の tmax) の有効桁にも使う。
 //    ⚠ この値を変えると sim の刻みも変わる＝結果が動く。 未指定ならモデル既定 3。
   ,"significant_digits" : 3

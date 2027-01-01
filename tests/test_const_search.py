@@ -117,6 +117,48 @@ def test_範囲がすべて_pass_はエラー():
   assert False, "SearchError が出ない"
 
 
+def test_mpw_fail_側の端の_pass_は答え():
+  #-- min_pulse_width: 5 ns → 0 を探し、0（平らな部分 0）が pass ならその点を答えにして 2 本で終わる
+  lo, hi = 5.0e-9, 0.0
+  seen = []
+  probe = lambda t, s, n: (seen.append(t), (True, t))[1]
+  t, v, n = bisect_boundary(lo, hi, GRID, probe, STEP_START, RATIO, fail_end_pass_ok=True)
+  assert t == hi and v == hi and n == 2 and seen == [lo, hi]
+
+
+def test_mpw_でも_pass_側の端の_fail_はエラー():
+  probe = lambda t, s, n: (False, t)
+  try:
+    bisect_boundary(5.0e-9, 0.0, GRID, probe, STEP_START, RATIO, fail_end_pass_ok=True)
+  except SearchError as e:
+    assert "pass 側の端" in str(e)
+    return
+  assert False, "SearchError が出ない"
+
+
+def test_mpw_境界が中にあれば線形と同じ点():
+  #-- fail_end_pass_ok=True でも、境界が範囲の中なら既定と同じ答え
+  lo, hi, b = 5.0e-9, 0.0, 0.2873e-9
+  probe = make_probe(lo, b, -1.0)
+  r0 = bisect_boundary(lo, hi, GRID, probe, STEP_START, RATIO)
+  r1 = bisect_boundary(lo, hi, GRID, probe, STEP_START, RATIO, fail_end_pass_ok=True)
+  assert r0 == r1 and _k(r1[0], lo) == _k(linear_search(lo, hi, probe)[0], lo)
+
+
+def test_0_になるはずの点は_0_ちょうど():
+  #-- mpw: 5 ns → 0 の fail 側の端（浮動小数のままだと −8.27e-25）
+  seen = []
+  probe = lambda t, s, n: (seen.append(t), (True, t))[1]
+  t, v, n = bisect_boundary(5.0 * 1e-9, 0.0, 0.001 * 1e-9, probe, STEP_START, RATIO, fail_end_pass_ok=True)
+  assert seen[1] == 0.0 and t == 0.0 and v == 0.0
+  #-- 0 をまたぐ範囲：−5 ns から +5 ns、境界 +0.0005 ns → 途中で 0 付近を調べる
+  seen = []
+  probe = lambda t, s, n: (seen.append(t), (t < 0.5e-12, t))[1]
+  t, v, n = bisect_boundary(-5.0 * 1e-9, 5.0 * 1e-9, 0.001 * 1e-9, probe, STEP_START, RATIO)
+  near0 = [x for x in seen if abs(x) < 1e-13]
+  assert near0 == [0.0] and t == 0.0, (near0, t)
+
+
 def test_segstep_equiv():
   f = lambda w: segstep_equiv(w, GRID, STEP_START, RATIO)
   assert math.isclose(f(12e-9),  1e-9)

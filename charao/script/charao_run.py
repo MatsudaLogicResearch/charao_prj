@@ -2772,44 +2772,67 @@ def runSpiceMinPulseSingle(poolg_sema, targetHarness:Mcar, spicef:str):
           if _lim >= param.maxstep * 0.8: break  # 改善 20% 未満で収束
           param.maxstep = _fix_maxstep(min(_lim, param.maxstep), h.mls)
 
-      tstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
-      cnt=0
-      while tstep> tstep_min:
-        cnt=cnt+1
+      #-- ISS-00369（2027-01-01）: 1 点の sim と判定。 線形・二分の両方から呼ぶ。
+      #   判定は従来どおり、 それまでの sim 全部の prop / trans の最小値から threshold を超えて悪くなったら fail。
+      #   tsim_end_dyn は最初の sim（pass 側の端 seg_start）でのみ確定（ISS-00101）。
+      _pt = h.mec.pin_tr[0] if h.mec.pin_tr else ""
+      def _run_point(tsweep, tag, first):
+        nonlocal prop_min, trans_min, tsim_end_dyn
+        spicefo  = _make_sim_path(f"{spicef}_sl{si}_{tag}")
+        #-- ISS-00080 / ISS-00133: param 更新。 min_pulse の sweep は pin_tr[0] で振り分け
+        param.tpulse_clk = tsweep if _pt.startswith("c") else 1.0e-6
+        param.tpulse_rel = 1.0e-9 if _pt.startswith("c") else tsweep
+        param.tsim_end   = tsim_end_dyn
+        param.compute_timing()
 
-        tsweep_list=np.arange(seg_start, seg_end, -1.0*tstep)
-        tsweep_list=np.append(tsweep_list, 0.0)
+        rslt=genFileLogic_MinPulse1x(targetHarness=h, spicef=spicefo, param=param)
 
-        for id,tsweep in enumerate(tsweep_list):
+        prop_last =abs(rslt["prop"])
+        prop_min  =min(prop_min, prop_last)
+        trans_last=abs(rslt["trans"])
+        trans_min =min(trans_min, trans_last)
 
-          spicefo  = _make_sim_path(f"{spicef}_sl{si}_s{cnt*100+id}")
+        # ISS-00133: prop(CLK→Q delay) と trans(出力 slew) のどちらか劣化で境界とする
+        if (prop_last > prop_min + threshold) or (trans_last > trans_min + threshold):
+          return (False, None)
 
-          #-- ISS-00080 / ISS-00133: param 更新。 min_pulse の sweep は pin_tr[0] で振り分け
-          _pt = h.mec.pin_tr[0] if h.mec.pin_tr else ""
-          param.tpulse_clk = tsweep if _pt.startswith("c") else 1.0e-6
-          param.tpulse_rel = 1.0e-9 if _pt.startswith("c") else tsweep
-          param.tsim_end   = tsim_end_dyn
-          param.compute_timing()
+        #-- ISS-00101: tsim_end_dyn は 1 sim 目（s100）でのみ確定、 以降は固定（measure 失敗時 chg_out=1 汚染で 1s hang 対策）。
+        if first:
+          tsim_end_dyn=rslt["chg_out"] + 10e-9
+        return (True, rslt["pulse"])
 
-          rslt=genFileLogic_MinPulse1x(targetHarness=h, spicef=spicefo, param=param)
+      if h.mls.sim_const_search == "bisect":
+        #-- ISS-00369（2027-01-01 ダーマツ判断）: 二分。 pass 側の端 = seg_start（sim_pulse_max）、
+        #   fail 側の端 = 0（平らな部分 0）。 0 が pass ならそれが答え（線形も 0 を候補に入れている）。
+        #   pass 側の端が fail なら SearchError でエラー終了。 maxstep は上で決めた値のまま動かさない。
+        def _probe(t, seq, n):
+          return _run_point(t, f"b{n:03d}", n == 0)
+        try:
+          tsweep_pass, pulse_pass, _n = bisect_boundary(seg_start, 0.0, tstep_min, _probe,
+                                                        h.mls.sim_segment_timestep_start * h.mls.time_mag,
+                                                        ratio, fail_end_pass_ok=True)
+        except SearchError as e:
+          print(f"{e} : {spicef}_sl{si}")
+          my_exit()
+        print(f"  [INFO] const_search bisect {spicef}_sl{si} sims={_n} t_pass={tsweep_pass:.6e}")
+      else:
+        tstep = h.mls.sim_segment_timestep_start * h.mls.time_mag
+        cnt=0
+        while tstep> tstep_min:
+          cnt=cnt+1
 
-          prop_last =abs(rslt["prop"])
-          prop_min  =min(prop_min, prop_last)
-          trans_last=abs(rslt["trans"])
-          trans_min =min(trans_min, trans_last)
+          tsweep_list=np.arange(seg_start, seg_end, -1.0*tstep)
+          tsweep_list=np.append(tsweep_list, 0.0)
 
-          # ISS-00133: prop(CLK→Q delay) と trans(出力 slew) のどちらか劣化で境界とする
-          if (prop_last > prop_min + threshold) or (trans_last > trans_min + threshold):
-            break;
+          for id,tsweep in enumerate(tsweep_list):
+            ok, pulse = _run_point(tsweep, f"s{cnt*100+id}", cnt == 1 and id == 0)
+            if not ok:
+              break;
+            tsweep_pass=tsweep
+            pulse_pass =pulse
 
-          tsweep_pass=tsweep
-          #-- ISS-00101: tsim_end_dyn は 1 sim 目（s100）でのみ確定、 以降は固定（measure 失敗時 chg_out=1 汚染で 1s hang 対策）。
-          if cnt == 1 and id == 0:
-            tsim_end_dyn=rslt["chg_out"] + 10e-9
-          pulse_pass =rslt["pulse"]
-
-        tstep    =tstep*ratio
-        seg_start = tsweep_pass + 2*tstep
+          tstep    =tstep*ratio
+          seg_start = tsweep_pass + 2*tstep
 
       with h._lock:
         h.dict_list2["min_pulse"][_slew_idx][0] = pulse_pass
